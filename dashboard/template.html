@@ -3547,25 +3547,28 @@ function trendAgg(f=F){
     out[k]=wk; }
   return out;
 }
-function lineChart(series, {fmt=n, yMin=null, yMax=null, label="", weekly=false, H:H0=250, endLabel=false, cap=null, minW=640}={}){
+function lineChart(series, {fmt=n, yMin=null, yMax=null, label="", weekly=false, H:H0=250, endLabel=false, cap=null, minW=640, pxWeek=78, native=false, ptLab=false, ptFmt=null}={}){
   const pts = series.flatMap(s=>s.pts); if(!pts.length) return `<div class="empty">No data yet.</div>`;
   const ds = [...new Set(pts.map(p=>p.d))].sort(), t0=dOf(ds[0]).getTime(), t1=Math.max(dOf(ds.at(-1)).getTime(), t0+DAY);
   const vs = pts.map(p=>p.v).filter(v=>v!=null), lo = yMin ?? Math.min(...vs)*.97, hi = yMax ?? (cap!=null && Math.max(...vs)<=cap ? Math.min(cap, Math.max(...vs)*1.02) : Math.max(...vs)*1.02);   // cap: a share never shows above 100%
-  const nMon=new Set(ds.map(d=>d.slice(0,7))).size, W=weekly?Math.max(minW,ds.length*78):Math.max(minW,nMon*95),H=H0,pl=58,pr=endLabel?62:14,pt=16,pb=34, x=d=>pl+(W-pl-pr)*(dOf(d).getTime()-t0)/(t1-t0), y=v=>pt+(H-pt-pb)*(1-(v-lo)/((hi-lo)||1));
+  const nMon=new Set(ds.map(d=>d.slice(0,7))).size, W=weekly?Math.max(minW,ds.length*pxWeek):Math.max(minW,nMon*95),H=H0,pl=58,pr=endLabel?62:14,pt=16,pb=34, x=d=>pl+(W-pl-pr)*(dOf(d).getTime()-t0)/(t1-t0), y=v=>pt+(H-pt-pb)*(1-(v-lo)/((hi-lo)||1));
   const ticks=[0,.25,.5,.75,1].map(k=>lo+(hi-lo)*k), months=[...new Set(ds.map(d=>d.slice(0,7)))];
   const step=Math.ceil(months.length/Math.max(8,Math.floor(W/95)));
   // end labels: kept at least 15 px apart so close values do not overlap
   const ly=new Map(); if(endLabel){ const ends=series.map((s,i)=>{ const p=s.pts.filter(q=>q.v!=null).sort((a,b)=>a.d<b.d?-1:1); return p.length?{i,y:y(p.at(-1).v)+4}:null; }).filter(Boolean).sort((a,b)=>a.y-b.y);
     ends.forEach((e,k)=>{ if(k&&e.y-ends[k-1].y<15) e.y=ends[k-1].y+15; }); ends.forEach(e=>ly.set(e.i,e.y)); }
-  return `<div class="hscroll"><svg viewBox="0 0 ${W} ${H}" width="${W}" style="min-width:100%" role="img" aria-label="${esc(label)}">
+  // native: drawn at its own size (not stretched), scrolls sideways, opens at the latest week (rtl container)
+  return `<div class="hscroll"${native?' style="direction:rtl"':""}><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="${native?"direction:ltr;display:block":"min-width:100%"}" role="img" aria-label="${esc(label)}">
    ${ticks.map(t=>`<line x1="${pl}" x2="${W-pr}" y1="${y(t)}" y2="${y(t)}" stroke="var(--rule)" stroke-dasharray="2 3"/><text class="yax" x="${pl-6}" y="${y(t)+4}" text-anchor="end" font-size="11">${fmt(t)}</text>`).join("")}<line class="yax" x1="${pl}" x2="${pl}" y1="${pt}" y2="${H-pb}" stroke="var(--ink-3)"/>
-   ${weekly ? (()=>{ let last=Infinity; return ds.slice().reverse().map(d=>{ const end = x(d)>W-34, mid = end ? x(d)-28 : x(d), near = last-mid < 56;   // mid: the label's centre (the last one is right-aligned)      // labels too close (e.g. a short last week): keep the later one
+   ${weekly ? (()=>{ let last=Infinity; return ds.slice().reverse().map(d=>{ const end = x(d)>W-34, mid = end ? x(d)-28 : x(d), near = !native && last-mid < 56;   // mid: the label's centre (the last one is right-aligned)      // labels too close (e.g. a short last week): keep the later one
        if(!near) last=mid;
        return `<line x1="${x(d)}" x2="${x(d)}" y1="${pt}" y2="${H-pb}" stroke="var(--rule-soft)"/>${near?"":`<text x="${x(d)}" y="${H-pb+18}" text-anchor="${end?"end":"middle"}" font-size="11">${dLab(d)}</text>`}`; }).join(""); })()
      : months.filter((_,i)=>i%step===0).map(m=>`<text x="${x(m+"-01")}" y="${H-pb+18}" text-anchor="middle" font-size="11">${monthLab(m)}</text>`).join("")}
    ${series.map((s,si)=>{const p=s.pts.filter(q=>q.v!=null).sort((a,b)=>a.d<b.d?-1:1); if(!p.length) return "";
      return `<path d="${p.map((q,i)=>(i?"L":"M")+x(q.d).toFixed(1)+","+y(q.v).toFixed(1)).join("")}" fill="none" stroke="${s.c}" stroke-width="2.2"${s.dash?` stroke-dasharray="6 4"`:""}/>
       ${p.map(q=>`<circle cx="${x(q.d).toFixed(1)}" cy="${y(q.v).toFixed(1)}" r="${s.dash?2.5:3.5}" fill="${s.c}" data-tip="${esc(s.l)} · ${fmtDate(q.d)}: ${fmt(q.v)}"/>`).join("")}
+      ${ptLab&&si===0?p.map(q=>{ const t=series[1]?.pts.find(z=>z.d===q.d&&z.v!=null), below=t&&t.v>=q.v;   // under the point when the target line is above it
+        return `<text class="vlab" x="${x(q.d).toFixed(1)}" y="${(y(q.v)+(below?17:-8)).toFixed(1)}" text-anchor="${x(q.d)>W-34?"end":x(q.d)<pl+20?"start":"middle"}" font-size="11" fill="${s.c}">${(ptFmt||fmt)(q.v)}</text>`; }).join(""):""}
       ${endLabel?`<text class="vlab" x="${(x(p.at(-1).d)+7).toFixed(1)}" y="${(ly.get(si)??y(p.at(-1).v)+4).toFixed(1)}" font-size="12" fill="${s.c}">${fmt(p.at(-1).v)}</text>`:""}`;}).join("")}
   </svg></div><div class="legend">${series.map(s=>`<span><svg width="22" height="10"><line x1="0" x2="22" y1="5" y2="5" stroke="${s.c}" stroke-width="2.2"${s.dash?` stroke-dasharray="6 4"`:""}/></svg>${esc(s.l)}</span>`).join("")}</div>`;
 }
@@ -3817,7 +3820,7 @@ function ipiDetail(code){
   const wk=weeklyProgress(code), tg=wk.map(w=>w.target).filter(x=>x!=null);
   const chart = lineChart([{l:i.name+(rate?"":" (cumulative)"),c:"var(--s1)",pts:wk.map(w=>({d:w.d,v:w.value}))},
      ...(tg.length?[{l:rate?"Target":"Target, paced",c:"var(--gold)",dash:true,pts:wk.map(w=>({d:w.d,v:w.target}))}]:[])],
-     {fmt:x=>rate?pct(x,0):n(x), yMin:0, yMax:rate?Math.max(1,...wk.map(w=>w.value||0),...tg):null, label:i.name+" weekly progress", weekly:true});
+     {fmt:x=>rate?pct(x,0):n(x), yMin:0, yMax:rate?Math.max(1,...wk.map(w=>w.value||0),...tg):null, label:i.name+" weekly progress", weekly:true, native:true, H:210, minW:Math.max(760,(document.getElementById("main")?.clientWidth||900)-90), pxWeek:96, ptLab:true, ptFmt:x=>rate?pct(x):n(x)});
   const methods = comps.filter(([m])=>ME.catalog[m]).map(([m,role])=>`<details class="terms"><summary>${ico("methods",18)} ${role}: the ${(ME.catalog[m]||[]).length} DHIS2 data elements behind ${esc(mlab(m))}</summary>
      ${termTable(m, `${role}: ${mlab(m)}`, v, termValues())}</details>`).join("");
   return `<a class="back" href="#ipi">${ico("back",16)} Back to IPI cards</a>
