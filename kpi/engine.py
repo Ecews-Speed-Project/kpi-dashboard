@@ -314,7 +314,7 @@ def encode_vl_clients(cl: pd.DataFrame, master: pd.DataFrame, cols=VL_COLS, dcol
 
 TREND_MEASURES = ["tx_curr", "tx_curr_emr", "iit_now", "vl_result", "vl_suppressed", "pbs_active", "pbs_baseline", "pbs_invalid",
                   "pbs_valid", "pbs_duplicate", "pbs_adjudication", "pbs_recapture",
-                  "bio_aw", "bio_noprint", "bio_invalid", "bio_dup_supp", "bio_unusable", "tx_curr_cdr"]
+                  "bio_aw", "bio_noprint", "bio_invalid", "bio_dup_supp", "bio_unusable", "tx_curr_cdr", "ipi_vls_num", "ipi_vls_den"]
 
 
 def snapshot_rows(cube: pd.DataFrame, as_of: dt.date) -> pd.DataFrame:
@@ -614,6 +614,11 @@ def run_engine(settings: dict, registry_path: str, merged: pd.DataFrame, month_s
     est = pd.concat([linelist_backfill(linelist, lc, ends), pbs_backfill(pbs_src, pc, ends)], ignore_index=True)
     snap_today = snapshot_rows(cube, as_of)
     snaps = pd.concat([history, snap_today], ignore_index=True) if history is not None and len(history) else snap_today
+    # IPI VLS on ART week by week: the saved weekly EMR copies with the NDR cohorts (run_pipeline: past["ipi_weekly"])
+    from .measures import ipi_vls_snapshot
+    wk = [ipi_vls_snapshot(x, lc, d) for d, x in (past or {}).get("ipi_weekly", [])]
+    if wk:
+        snaps = pd.concat([pd.concat(wk, ignore_index=True), snaps], ignore_index=True)
     snaps = snaps.drop_duplicates(["date", "state", "facility", "measure"], keep="last")
 
     registry = [dict(ind, group=g) for g, key in (("IPI", "ipi"), ("Non-IPI", "non_ipi"), ("Conventional", "conventional"))

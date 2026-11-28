@@ -587,7 +587,21 @@ def _long_by(d: pd.DataFrame, mask: pd.Series, col: pd.Series, measure: str) -> 
 # FingerPrintStatus ENROLLED (strict: under-15s without prints are not added). Flows (TX_NEW, IIT, the waterfall)
 # and past snapshots keep the default cohort.
 COHORTS = ("all", "unq", "enr")
-COHORT_MEAS = re.compile(r"^(?:tx_curr_emr|emr_active|vl_|vlr_|vls_|mmd|ahde_|dsd_|tbst_|otz_enrolled|otz_vl_|otz_transitioned|tx_reg)")
+COHORT_MEAS = re.compile(r"^(?:wf_|tx_curr_emr|emr_active|vl_|vlr_|vls_|mmd|ahde_|dsd_|tbst_|otz_enrolled|otz_vl_|otz_transitioned|tx_reg)")
+
+
+def ipi_vls_snapshot(ll: pd.DataFrame, c: dict, as_of: dt.date) -> pd.DataFrame:
+    """IPI VLS on ART for one saved EMR line-list copy (NDR cohorts joined, run_pipeline.ndr_print_status), per
+    facility, as trend snapshot rows: ipi_vls_den = the enrolled pool, ipi_vls_num = those with a result in the
+    12 months to as_of below 1,000 (same rule as linelist_cube)."""
+    if "ndr_cohort" not in ll or not len(ll):
+        return pd.DataFrame(columns=["date", "state", "facility", "measure", "value"])
+    enr = ll["ndr_cohort"].astype(str).str.contains("enr", regex=False)
+    vd, vl = _dates(ll[c["vl_date"]]), pd.to_numeric(ll[c["vl_value"]], errors="coerce")
+    num = enr & (vd >= as_of - dt.timedelta(days=365)) & (vd <= as_of) & (vl < 1000)
+    g = lambda m, k: ll[m].groupby([c["state"], c["facility"]]).size().rename("value").reset_index().assign(measure=k)
+    out = pd.concat([g(enr, "ipi_vls_den"), g(num, "ipi_vls_num")], ignore_index=True)
+    return out.rename(columns={c["state"]: "state", c["facility"]: "facility"}).assign(date=as_of.isoformat())[["date", "state", "facility", "measure", "value"]]
 
 
 def cohort_mask(d: pd.DataFrame, c: dict, active_all: pd.Series, cohort: str) -> pd.Series:
@@ -632,6 +646,10 @@ def linelist_cube(ll: pd.DataFrame, c: dict, p: Period, history_start: dt.date |
     prev_active = emr_unique(d, c, prev.isin(STATUS["active"]))
     if "prev_unique" in d:      # NDR: the previous quarter's reported TX_CURR (unique flag in its official file)
         prev_active = _norm(d["prev_unique"]).eq("yes")
+    if cohort in ("all", "enr"):   # the page switch: the waterfall starts from the same group last quarter
+        prev_active = prev.isin(STATUS["active"])
+        if cohort == "enr":        # print status as of the file
+            prev_active &= (_norm(d["bio_fp_status"]) if "bio_fp_status" in d else pd.Series("", index=d.index)).eq("enrolled")
     # TX_PVLS: on ART 6 months (183 days) or more; a result in the 12 months to the date (as the NDR summary)
     eligible = active & (dos >= 183)
     has_result = eligible & (vl_date > p.as_of - dt.timedelta(days=365)) & (vl_date <= p.as_of)
@@ -718,7 +736,7 @@ def linelist_cube(ll: pd.DataFrame, c: dict, p: Period, history_start: dt.date |
     # previous-quarter status from previous_quarter_status; the starting TX_CURR comes from that
     # table itself (engine), so clients no longer in the linelist land in 'gain/loss'
     qs = quarter_start(p.as_of, p.fy_start.month)
-    new_q = (start >= qs) & (start <= p.as_of) & (ti != "yes") & uniq
+    new_q = (start >= qs) & (start <= p.as_of) & (ti != "yes") & (coh if cohort else uniq)
     ti_q = active & (ti == "yes") & ~new_q & ((lambda t: (t >= qs) & (t <= p.as_of))(_dates(d[c["ti_date"]]))
                                              if c.get("ti_date") in d else ~prev_active)
     rtt_q = active & prev.isin(STATUS["iit"] | STATUS["to"] | STATUS["stopped"] | STATUS["dead"]) & ~new_q
@@ -735,6 +753,8 @@ def linelist_cube(ll: pd.DataFrame, c: dict, p: Period, history_start: dt.date |
         "wf_dead": prev_active & status.isin(STATUS["dead"]),
         "wf_stopped": prev_active & status.isin(STATUS["stopped"]),
     })
+    if cohort:                 # the waterfall's start for the group (default: the official file's count, engine)
+        masks["wf_prev"] = prev_active
     # appointments are classified in the dashboard from appointment_clients() (any date range)
     dated = {"tx_new_q": pd.Series(start, index=d.index), "tx_new_unique": pd.Series(start, index=d.index), "tx_new_all": pd.Series(start, index=d.index), "tx_new_ti": pd.Series(start, index=d.index), "iit_q": pd.Series(iit_date, index=d.index)}
     col = lambda k: _norm(d[c[k]]).fillna("").astype(object) if c.get(k) in d else pd.Series("", index=d.index)   # blanks -> ""

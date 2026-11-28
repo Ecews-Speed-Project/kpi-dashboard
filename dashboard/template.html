@@ -267,6 +267,8 @@ tr.total td{font-weight:600;border-top:2px solid var(--rule);background:var(--pa
 .icards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px;align-items:stretch}
 .icard{display:flex;flex-direction:column;gap:9px}
 .icards .icard h3{min-height:2.25em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.icard.mini-i h3{min-height:2.2em}
+.icard.mini-i .iv{min-height:44px;align-items:baseline}
 .icards .icard .measures{margin:0;min-height:2.9em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px}
 .icards .icard .iv{min-height:50px;align-items:baseline}
 .icard .crow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px}
@@ -1863,7 +1865,6 @@ function txNewCascade(v){
     ...(has?[
     {l:"  with prints captured", v:g("txn_cap"), c:"var(--s1)", txt:`<b>${n(g("txn_cap"))}</b>${sh(g("txn_cap"),tn)} of TX_NEW`},
     {l:"  no prints captured", v:g("txn_nocap"), c:"var(--s2)", txt:`<b>${n(g("txn_nocap"))}</b>${sh(g("txn_nocap"),tn)}${g("txn_nocap_u15")?` · ${n(g("txn_nocap_u15"))} under 15`:""}`},
-    {l:"  valid unique print", v:g("txn_valid"), c:"var(--bar-good)", txt:`<b>${n(g("txn_valid"))}</b>${sh(g("txn_valid"),tn)}`},
     {l:"  print issue", v:g("txn_issue"), c:"var(--bar-critical)", txt:`<b>${n(g("txn_issue"))}</b> · invalid ${n(g("txn_iss_inv"))} · adjudication ${n(g("txn_iss_adj"))} · duplicate ${n(g("txn_iss_dup"))}`}]:[]),
     {l:"TX_NEW (unique)", v:tu, c:"var(--s3)", txt:`<b>${n(tu)}</b>${sh(tu,tn)} of TX_NEW${pos?` · linkage ${pct(div(tu,pos))}`:""}`},
     {l:"TX_NEW (non-unique)", v:Math.max(0,tn-tu), c:"var(--bar-warning)", txt:`<b>${n(Math.max(0,tn-tu))}</b>${sh(Math.max(0,tn-tu),tn)} of TX_NEW · total − unique`},
@@ -1880,7 +1881,7 @@ function txNewCascade(v){
     ${has&&!(D.meta.archived||D.meta.shared)?`<div class="dimbar" style="margin-bottom:4px"><span class="drillnote" style="margin:0">Client list for follow-up: patient ID, DATIM code and PEPID of each TX_NEW client in this view (state, LGA, facility, sex, age and period filters), with print status and unique flag.</span><button class="reset" data-txncsv="1" style="margin-left:auto">Download client list (CSV)</button></div>`:""}
     ${pivot("txn",[C("HTS_TST_POS",V("hts_tst_pos"),0,0,"hts_tst_pos"),C("TX_NEW total",V("tx_new_q")),
       ...(has?[C("Prints captured",V("txn_cap")),C("Captured %",RV("txn_cap","tx_new_q"),1,x=>rateStatus(div(x.txn_cap||0,x.tx_new_q),.95)),C("No prints",V("txn_nocap")),
-      C("Valid unique print",V("txn_valid")),C("Print issue",V("txn_issue"))]:[]),
+      C("Print issue",V("txn_issue"))]:[]),
       C("TX_NEW unique",V("tx_new_unique")),C("TX_NEW non-unique",x=>Math.max(0,(x.tx_new_q||0)-(x.tx_new_unique||0))),...(tc!=null?[C(cl,V("tx_new_coh"))]:[]),C("GC7",V("pmtct_gc7")),
       C("Linkage with GC7, total",RV("tx_new_q","hts_tst_pos"),1),C("Linkage with GC7, unique",RV("tx_new_unique","hts_tst_pos"),1),
       C("Linkage without GC7, total",x=>div(Math.max(0,(x.tx_new_q||0)-(x.pmtct_gc7||0)),x.hts_tst_pos),1),
@@ -2431,7 +2432,8 @@ function waterfallFrom(steps, note=""){
 }
 function stepsEMR(v){
   // prints: on treatment at the end of last quarter without a unique print, counted now (net of prints lost)
-  const bio=gv(v,"wf_bio")-gv(v,"wf_bio_lost"), hasBio=MEAS.includes("wf_bio");
+  const co=cohOf(), bioOn=!co||co==="unq";   // prints step: the Reportable count only (other groups start from the same group last quarter)
+  const bio=bioOn?gv(v,"wf_bio")-gv(v,"wf_bio_lost"):0, hasBio=bioOn&&MEAS.includes("wf_bio");
   const pot=gv(v,"wf_prev")+gv(v,"wf_rtt")+gv(v,"wf_new")+gv(v,"wf_ti")+bio, loss=gv(v,"wf_to")+gv(v,"wf_iit")+gv(v,"wf_dead")+gv(v,"wf_stopped");
   return [["Previous TX_CURR",gv(v,"wf_prev"),"total"],["RTT",gv(v,"wf_rtt")],["TX_NEW",gv(v,"wf_new")],["Transfer in",gv(v,"wf_ti")],
     ...(hasBio?[["Prints captured",bio]]:[]),["Potential",pot,"total"],
@@ -2666,7 +2668,7 @@ function pcsvpPage(){
   const wks = [...V.weeks.keys()].filter(d=>d<=P.end).sort();
   const trend = wks.length>1 ? panel("Week by week","Figures to date, each week",
       lineChart([["CALHIV reached","reach_0_17","var(--s1)"],["Positive caregivers","caregivers","var(--s2)"],["Nutrition assessed","nut_assessed","var(--s3)"]]
-        .map(([l,k,c])=>({l,c,pts:wks.map(d=>({d, v:V.weeks.get(d)[k]||0}))})),{label:"PCS/VP weekly",weekly:true,endLabel:true}))
+        .map(([l,k,c])=>({l,c,pts:wks.map(d=>({d, v:V.weeks.get(d)[k]||0}))})),{label:"PCS/VP weekly",weekly:true,endLabel:true,H:220,minW:1100}))
     : panel("Week by week",`Week ${V.wk} is the first report of the year`,`<div class="empty">The trend starts once a second week is reported.</div>`);
   // the whole bulletin row by row, for checking against the workbook
   const cols = (D.pcsvp.columns||[]), secs = [...new Set(cols.map(c=>c[2]))];
@@ -2830,7 +2832,7 @@ function artPage(){
    ${kpi(n(v.ndr_wf_iit),"IIT",`${D.meta.fiscal_year} from 1 Oct · NDR TX_CURR`)}${kpi(pct(iitNDR(v),2),"IIT rate","IIT ÷ (TX_CURR at end of Q4 + TX_NEW)")}
    ${kpi(n(v.ndr_wf_rtt),"Returned to treatment",`NDR, ${D.meta.fiscal_year} to date`)}`}${kpi(pct(sat),"Saturation (Naomi)","ref. 90.25%",rateStatus(sat,.9025))}${kpi(pct(div(v.mmd3,v.tx_curr_emr)),"On 3+ month refills")}</div>
    ${NDRT() ? `<section class="c3d">${secH(`Continuity of treatment — NDR, ${llQ()}`,`TX_CURR at the end of last quarter to TX_CURR now (valid unique print or under 15) · updates with every NDR file · NDR file of ${fmtDate(D.meta.linelist_as_of||D.meta.as_of)}`)}
-     ${waterfallFrom(stepsEMR(v), `Previous TX_CURR is the TX_CURR reported for last quarter (its official NDR quarter file) and stays fixed for the whole quarter. IIT rate ${pct(iitEMR(v),2)} = IIT ÷ (previous TX_CURR + TX_NEW). IIT = counted at the end of last quarter and inactive now; transfers out and deaths count only when dated on or after the last pickup.${MEAS.includes("wf_bio")?` Prints captured = on treatment at the end of last quarter without a unique print, counted now (net of ${n(gv(v,"wf_bio_lost"))} whose print stopped counting).`:""}`)}</section>`
+     ${waterfallFrom(stepsEMR(v), `${cohOf()&&cohOf()!=="unq"?`Previous TX_CURR = ${cohOf()==="all"?"everyone active":"everyone active with print status ENROLLED"} at the end of last quarter (the NDR line list's last-quarter status; print status as of the file); every step is in that group.`:"Previous TX_CURR is the TX_CURR reported for last quarter (its official NDR quarter file) and stays fixed for the whole quarter."} IIT rate ${pct(iitEMR(v),2)} = IIT ÷ (previous TX_CURR + TX_NEW). IIT = counted at the end of last quarter and inactive now; transfers out and deaths count only when dated on or after the last pickup.${MEAS.includes("wf_bio")?` Prints captured = on treatment at the end of last quarter without a unique print, counted now (net of ${n(gv(v,"wf_bio_lost"))} whose print stopped counting).`:""}`)}</section>`
    : `   <div class="grid g2"><section class="c3d">${secH(`Continuity of treatment — ${NDRT()?"NDR line list":"EMR"}, ${llQ()}`,`Previous TX_CURR = active last quarter (ART status previous quarter) with a valid print or under 15; flows from the linelist as of ${fmtDate(D.meta.linelist_as_of||D.meta.as_of)}`)}
      ${waterfallFrom(stepsEMR(v), `IIT rate ${pct(iitEMR(v),2)} = IIT ÷ (previous TX_CURR + TX_NEW).${demog?" The starting TX_CURR has no sex/age in previous_quarter_status, so with a sex/age filter the gap shows in gain/loss.":" Gain/loss holds clients in previous_quarter_status who are no longer in the linelist."}`)}</section>
    <section class="c3d">${secH(`Continuity of treatment — NDR TX_CURR, ${D.meta.fiscal_year} to date`,"From 1 October: TX_CURR at the end of Q4 (NDR TX_CURR rule) to NDR TX_CURR now")}
@@ -3006,7 +3008,7 @@ function vlTatSection(v){
   return `<section class="c3d">${secH("VL turnaround time (TAT)",`Results pending: sample in the 12 months, no result yet · days waiting to ${fmtDate(VLD())} · EMR line list`)}
    <div class="kpis">${kpi(n(p),"Results pending","sample taken, no result yet")}${kpi(avg(g("vl_pend_days"),p),"Average days waiting","pending results")}
      ${kpi(n(late),"Waiting over 30 days",`${pct(div(late,p),0)} of pending`,div(late,p)>.25?"critical":div(late,p)>.1?"warning":"good")}</div>
-   ${hbars(bands.map(([l,k,c])=>({l,v:g(k),c,txt:`<b>${n(g(k))}</b>${p?` · ${pct(div(g(k),p),0)}`:""}`})),{max:Math.max(1,...bands.map(b=>g(b[1])))})}
+   <div style="height:18px"></div>${hbars(bands.map(([l,k,c])=>({l,v:g(k),c,txt:`<b>${n(g(k))}</b>${p?` · ${pct(div(g(k),p),0)}`:""}`})),{max:Math.max(1,...bands.map(b=>g(b[1])))})}
    <div style="margin-top:12px">${pivot("vltat",[C("Pending",V("vl_pend"),0,0,"vl_pend"),C("Avg days waiting",x=>x.vl_pend?(x.vl_pend_days||0)/x.vl_pend:null,"x"),
      C("0–14 d",V("vl_pend_14")),C("15–30 d",V("vl_pend_30")),C("31–60 d",V("vl_pend_60")),C("61–90 d",V("vl_pend_90")),C("Over 90 d",V("vl_pend_90p")),
      C("% over 30 d",x=>div(late30(x),x.vl_pend),1,x=>{const r=div(late30(x),x.vl_pend); return r==null?null:r>.25?"critical":r>.1?"warning":"good";})],["org","paed","sex","age"],"org",{csv:"vl_tat"})}</div>
@@ -3545,23 +3547,26 @@ function trendAgg(f=F){
     out[k]=wk; }
   return out;
 }
-function lineChart(series, {fmt=n, yMin=null, yMax=null, label="", weekly=false, H:H0=250, endLabel=false, cap=null}={}){
+function lineChart(series, {fmt=n, yMin=null, yMax=null, label="", weekly=false, H:H0=250, endLabel=false, cap=null, minW=640}={}){
   const pts = series.flatMap(s=>s.pts); if(!pts.length) return `<div class="empty">No data yet.</div>`;
   const ds = [...new Set(pts.map(p=>p.d))].sort(), t0=dOf(ds[0]).getTime(), t1=Math.max(dOf(ds.at(-1)).getTime(), t0+DAY);
   const vs = pts.map(p=>p.v).filter(v=>v!=null), lo = yMin ?? Math.min(...vs)*.97, hi = yMax ?? (cap!=null && Math.max(...vs)<=cap ? Math.min(cap, Math.max(...vs)*1.02) : Math.max(...vs)*1.02);   // cap: a share never shows above 100%
-  const nMon=new Set(ds.map(d=>d.slice(0,7))).size, W=weekly?Math.max(640,ds.length*78):Math.max(640,nMon*95),H=H0,pl=58,pr=endLabel?62:14,pt=16,pb=34, x=d=>pl+(W-pl-pr)*(dOf(d).getTime()-t0)/(t1-t0), y=v=>pt+(H-pt-pb)*(1-(v-lo)/((hi-lo)||1));
+  const nMon=new Set(ds.map(d=>d.slice(0,7))).size, W=weekly?Math.max(minW,ds.length*78):Math.max(minW,nMon*95),H=H0,pl=58,pr=endLabel?62:14,pt=16,pb=34, x=d=>pl+(W-pl-pr)*(dOf(d).getTime()-t0)/(t1-t0), y=v=>pt+(H-pt-pb)*(1-(v-lo)/((hi-lo)||1));
   const ticks=[0,.25,.5,.75,1].map(k=>lo+(hi-lo)*k), months=[...new Set(ds.map(d=>d.slice(0,7)))];
   const step=Math.ceil(months.length/Math.max(8,Math.floor(W/95)));
+  // end labels: kept at least 15 px apart so close values do not overlap
+  const ly=new Map(); if(endLabel){ const ends=series.map((s,i)=>{ const p=s.pts.filter(q=>q.v!=null).sort((a,b)=>a.d<b.d?-1:1); return p.length?{i,y:y(p.at(-1).v)+4}:null; }).filter(Boolean).sort((a,b)=>a.y-b.y);
+    ends.forEach((e,k)=>{ if(k&&e.y-ends[k-1].y<15) e.y=ends[k-1].y+15; }); ends.forEach(e=>ly.set(e.i,e.y)); }
   return `<div class="hscroll"><svg viewBox="0 0 ${W} ${H}" width="${W}" style="min-width:100%" role="img" aria-label="${esc(label)}">
    ${ticks.map(t=>`<line x1="${pl}" x2="${W-pr}" y1="${y(t)}" y2="${y(t)}" stroke="var(--rule)" stroke-dasharray="2 3"/><text class="yax" x="${pl-6}" y="${y(t)+4}" text-anchor="end" font-size="11">${fmt(t)}</text>`).join("")}<line class="yax" x1="${pl}" x2="${pl}" y1="${pt}" y2="${H-pb}" stroke="var(--ink-3)"/>
    ${weekly ? (()=>{ let last=Infinity; return ds.slice().reverse().map(d=>{ const end = x(d)>W-34, mid = end ? x(d)-28 : x(d), near = last-mid < 56;   // mid: the label's centre (the last one is right-aligned)      // labels too close (e.g. a short last week): keep the later one
        if(!near) last=mid;
        return `<line x1="${x(d)}" x2="${x(d)}" y1="${pt}" y2="${H-pb}" stroke="var(--rule-soft)"/>${near?"":`<text x="${x(d)}" y="${H-pb+18}" text-anchor="${end?"end":"middle"}" font-size="11">${dLab(d)}</text>`}`; }).join(""); })()
      : months.filter((_,i)=>i%step===0).map(m=>`<text x="${x(m+"-01")}" y="${H-pb+18}" text-anchor="middle" font-size="11">${monthLab(m)}</text>`).join("")}
-   ${series.map(s=>{const p=s.pts.filter(q=>q.v!=null).sort((a,b)=>a.d<b.d?-1:1); if(!p.length) return "";
+   ${series.map((s,si)=>{const p=s.pts.filter(q=>q.v!=null).sort((a,b)=>a.d<b.d?-1:1); if(!p.length) return "";
      return `<path d="${p.map((q,i)=>(i?"L":"M")+x(q.d).toFixed(1)+","+y(q.v).toFixed(1)).join("")}" fill="none" stroke="${s.c}" stroke-width="2.2"${s.dash?` stroke-dasharray="6 4"`:""}/>
       ${p.map(q=>`<circle cx="${x(q.d).toFixed(1)}" cy="${y(q.v).toFixed(1)}" r="${s.dash?2.5:3.5}" fill="${s.c}" data-tip="${esc(s.l)} · ${fmtDate(q.d)}: ${fmt(q.v)}"/>`).join("")}
-      ${endLabel?`<text class="vlab" x="${(x(p.at(-1).d)+7).toFixed(1)}" y="${(y(p.at(-1).v)+4).toFixed(1)}" font-size="12" fill="${s.c}">${fmt(p.at(-1).v)}</text>`:""}`;}).join("")}
+      ${endLabel?`<text class="vlab" x="${(x(p.at(-1).d)+7).toFixed(1)}" y="${(ly.get(si)??y(p.at(-1).v)+4).toFixed(1)}" font-size="12" fill="${s.c}">${fmt(p.at(-1).v)}</text>`:""}`;}).join("")}
   </svg></div><div class="legend">${series.map(s=>`<span><svg width="22" height="10"><line x1="0" x2="22" y1="5" y2="5" stroke="${s.c}" stroke-width="2.2"${s.dash?` stroke-dasharray="6 4"`:""}/></svg>${esc(s.l)}</span>`).join("")}</div>`;
 }
 let TROPEN = false;
@@ -3794,7 +3799,7 @@ function weeklyProgress(code){
   const T = i.kind==="rate" ? trendAgg() : null;
   return ends.map(e=>{
     let r = atEnd(e, ()=>evaluate(code, agg()), true);
-    if(r.value==null && T && T[i.num] && T[i.den]){                       // stock rates: the weekly snapshots
+    if((r.value==null || /^ipi_/.test(i.num)) && T && T[i.num] && T[i.den]){   // stock rates: the weekly snapshots (IPI VLS: always, week by week)
       const nu=T[i.num].get(e), de=T[i.den].get(e); if(nu!=null && de) r={...r, value:nu/de};
     }
     const frac=((dOf(e)-dOf(P.start))/DAY+1)/span;

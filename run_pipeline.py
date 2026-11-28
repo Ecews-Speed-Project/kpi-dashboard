@@ -932,6 +932,23 @@ def cmd_run():
     hist_start = (pd.Timestamp(str(cfg["fy_start"])) - pd.DateOffset(months=cfg["reporting"].get("history_months", 12))).date()
     quarter_linelist(cfg)                       # quarter-end line lists in the inbox -> dated copies
     past = load_sources(hist_start)
+    if cdr_linelist is not None:
+        # past EMR line lists get the NDR cohorts too (IPI VLS on ART on the enrolled pool for every period):
+        # from the saved NDR copy nearest in date
+        nd = {dt.date.fromisoformat(f.stem.split("_")[1]): f for f in SOURCES.glob("ndr_*.parquet")}
+        for i, (d, ll_old) in enumerate(past.get("linelist", [])):
+            if nd and len(ll_old):
+                near = min(nd, key=lambda x: abs((x - d).days))
+                if abs((near - d).days) <= 10:
+                    past["linelist"][i] = (d, ndr_print_status(ll_old, pd.read_parquet(nd[near]), cfg))
+        # every weekly EMR copy from the end of last quarter (IPI VLS on ART week by week)
+        qs = pd.Timestamp(as_of) - pd.DateOffset(months=(as_of.month - int(str(cfg["fy_start"])[5:7])) % 3, days=as_of.day - 1)
+        past["ipi_weekly"] = []
+        for f in sorted(SOURCES.glob("linelist_*.parquet")):
+            d = dt.date.fromisoformat(f.stem.split("_")[1])
+            near = min(nd, key=lambda x: abs((x - d).days)) if nd else None
+            if d >= (qs - pd.Timedelta(days=3)).date() and near and abs((near - d).days) <= 10:
+                past["ipi_weekly"].append((d, ndr_print_status(legacy_linelist(pd.read_parquet(f)), pd.read_parquet(nd[near]), cfg)))
     m = cfg["manual"]
     eac, eac_src = read_eac(cfg, eng, table)
     wk_geo, _ = clients(cfg)
