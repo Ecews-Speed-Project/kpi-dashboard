@@ -640,7 +640,7 @@ const keyFns = {
    (valid print or under 15) / Enrolled only (NDR FingerPrintStatus ENROLLED). The pipeline saves current stock
    per cohort as <measure>~<cohort>; agg() reads the chosen cohort's rows under the plain name. Each page keeps
    its usual base as its default; TX_NEW follows the switch (COHF); IIT, the waterfall and past snapshots are not. */
-const COHL = {all:"All active", unq:"Unique", enr:"Enrolled only"};
+const COHL = {all:"All active", unq:"Reportable", enr:"Enrolled only"};
 const COH_DEF = {art:"unq", vl:"all", pbs:"unq"};
 let COH = null, COHM = null, COHK = "";
 const COHP = Uint8Array.from(PM, p=>p.kind?0:1);            // current stock rows (the only ones with cohort copies)
@@ -1513,7 +1513,7 @@ function brfVl(ctx){
   const s = bSlide(ctx, "3rd 95", "Viral load coverage and suppression", `${ctx.scope} · EMR line list as of ${STOCK?fmtDate(VLD()):brfStock()} · results in the last 12 months · Power BI VL rules`);
   if(!v.vl_eligible){ bNoData(s, 0.5, 1.75, 12.33, 4.4, `No viral load figures for ${P.label}: they are stock figures as of the line-list date.`); return; }
   bCards(ctx, s, 1.75, 1.3, [[bP(cov), "VL coverage", "results ÷ eligible · ref. 95%", rateStatus(cov,.95)], [bP(vr.value), "Suppression among results", tgtTxt("NIPI_VLS_WITH_RESULT", vr), vr.status],
-    [bP(ip.value), "Suppressed ÷ all on ART (IPI)", tgtTxt("IPI_VLS_ON_ART", ip), ip.status], [bN(v.vl_unsuppressed), "Unsuppressed ≥1,000", "need EAC and a repeat VL"]]);
+    [bP(ip.value), "Suppressed in 12 months ÷ enrolled on ART (IPI)", tgtTxt("IPI_VLS_ON_ART", ip), ip.status], [bN(v.vl_unsuppressed), "Unsuppressed ≥1,000", "need EAC and a repeat VL"]]);
   const steps = [["Active on ART (EMR)", v.vl_tx, BC.edge], ["VL eligible", v.vl_eligible, BC.s3], ["Sample collected", v.vl_sample, BC.s3], ["Result received", v.vl_result, BC.s1], ["Suppressed <1,000", v.vl_suppressed, BC.s1], ["Undetectable <50", v.vl_undetectable, BC.st.exceeds]];
   bBars(ctx, s, 0.5, 3.3, 7.4, steps.map(([l,x,c],i)=>({l, v:x, c, txt:`${bN(x)}${i>1?`  ·  ${bP(div(x, i===2||i===3?v.vl_eligible:v.vl_result))}`:""}`})),
     {labelW:2.1, valW:1.75, rowH:0.44, title:"Viral load cascade · rates: sample and result ÷ eligible, suppression ÷ results"});
@@ -1817,7 +1817,7 @@ function overviewPage(){
     row("IIT rate", pct(div(v.iit_q,(v.prev_tx_curr||0)+(v.tx_new_q||0)),2)),
     row("TX_NET_NEW", ((v.tx_curr_emr||0)-(v.prev_tx_curr||0)>0?"+":"")+n((v.tx_curr_emr||0)-(v.prev_tx_curr||0))),
     row("Returned to treatment", n(v.rtt_q))], meter(REG.NIPI_TX_CURR, cur));
-  const c = hero("vl","3rd 95","Viral Load", pct(vls.value), "Suppressed ÷ all on ART (IPI)", vls.target!=null?`${D.meta.quarter.slice(-2)} milestone ${pct(vls.target,0)}`:"", vls.status,[
+  const c = hero("vl","3rd 95","Viral Load", pct(vls.value), "Suppressed in 12 months ÷ enrolled on ART (IPI)", vls.target!=null?`${D.meta.quarter.slice(-2)} milestone ${pct(vls.target,0)}`:"", vls.status,[
     row("VL coverage", pct(div(v.vl_result,v.vl_eligible)), "ref. 95%", rateStatus(div(v.vl_result,v.vl_eligible),.95), "Result in last 12 months ÷ eligible (≥180 days on ART)"),
     row("Suppression among results", pct(vr.value), "target 95%", vr.status),
     row("Undetectable (<50)", pct(div(v.vl_undetectable,v.vl_result))),
@@ -3021,7 +3021,7 @@ function vlPage(){
      fr("Sample collection rate",v.vl_sample,v.vl_eligible),fs("Result received",v.vl_result),fr("Coverage",v.vl_result,v.vl_eligible),fs("Suppressed <1000",v.vl_suppressed),
      fr("Suppression rate",v.vl_suppressed,v.vl_result),fs("Unsuppressed ≥1000",v.vl_unsuppressed),fr("Unsuppressed rate",v.vl_unsuppressed,v.vl_result),fs("LLV 50–999",v.vl_llv),fr("LLV rate",v.vl_llv,v.vl_result),fs("Undetectable <50",v.vl_undetectable),fr("Undetectable rate",v.vl_undetectable,v.vl_result),
      fs("Pending result",pend,"Samples collected − results received, as in Power BI")])+`
-   <div class="kpis">${kpi(pct(ip.value),"VLS on ART (IPI)",`${D.meta.quarter.slice(-2)} milestone ${pct(ip.target,0)}`,ip.status,"Everyone Active whose latest result is <1,000 (any date, any time on ART) ÷ everyone Active (EMR)")}${v.vl_supp_tx!=null?kpi(n(v.vl_supp_tx),"Suppressed, all on ART","latest result <1,000 · any date"):""}${kpi(n(v.vl_unsuppressed),"Unsuppressed ≥1000","need EAC and a repeat VL")}</div>
+   <div class="kpis">${kpi(pct(ip.value),"VLS on ART (IPI)",`${D.meta.quarter.slice(-2)} milestone ${pct(ip.target,0)}`,ip.status,"Enrolled clients (NDR print status ENROLLED) with a result in the last 12 months <1,000 ÷ all enrolled clients on ART")}${v.ipi_vls_num!=null?kpi(n(v.ipi_vls_num),"Suppressed, enrolled pool",`of ${n(v.ipi_vls_den)} enrolled · result in 12 months <1,000`):""}${kpi(n(v.vl_unsuppressed),"Unsuppressed ≥1000","need EAC and a repeat VL")}</div>
    <section class="c3d">${secH("Paediatric & adolescent vs adult","Same flow for <20 and 20+ (EMR line list)")}<div class="tw"><table>${VLHEAD}<tbody>${grp.map(([l,f])=>vlRow(l,agg(f))).join("")}</tbody></table></div></section>
    <section class="c3d">${secH("By state")}<div class="tw"><table>${VLHEAD}<tbody>${st.map(s=>vlRow(esc(s),agg({...F,state:s,lga:"",fac:""}))).join("")}<tr class="total">${vlRow(esc(filterText()),v).slice(4)}</tbody></table></div></section>
    <div class="grid g2"><section class="c3d">${secH("VL coverage by age and sex","Results ÷ eligible · dashed line at 95%")}${pyramid("vl_result",{den:"vl_eligible",ref:.95,title:"Red number: below 95%"})}</section>
@@ -3462,7 +3462,7 @@ function methodsPage(){
       ["Undetectable / low-level viraemia", `&lt; 50 / 50 to 999 copies`, `${n(v.vl_undetectable)} / ${n(v.vl_llv)}`],
       ["VL coverage", "results ÷ eligible", pct(div(g("vl_result"),g("vl_eligible")))],
       ["VLS among results", "suppressed ÷ results", pct(div(g("vl_suppressed"),g("vl_result")))],
-      ["VLS on ART (IPI)", "everyone Active whose latest result is <1,000 (any date, any time on ART) ÷ everyone Active in the EMR line list", pct(div(g("vl_supp_tx"),g("vl_tx")))]]))
+      ["VLS on ART (IPI)", "enrolled clients (NDR Active, print status ENROLLED, looked up in the EMR line list) with a VL result in the last 12 months <1,000 ÷ all those enrolled clients", pct(div(g("ipi_vls_num"),g("ipi_vls_den")))]]))
   + sec("PMTCT", dh,
       tt("pmtct_stat_den","PMTCT_STAT_D","Facility PMTCT + Community PMTCT, as in the DAX and the deck's PMTCT slide.")
     + tt("pmtct_stat_num","PMTCT_STAT_N") + tt("pmtct_stat_pos","PMTCT_STAT_POS")

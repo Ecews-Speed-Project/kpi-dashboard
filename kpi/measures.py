@@ -707,6 +707,13 @@ def linelist_cube(ll: pd.DataFrame, c: dict, p: Period, history_start: dt.date |
     # VLS among clients on ART (IPI), as the programme team counts it (agreed 2026-11-20): everyone Active whose
     # latest VL result is below 1,000, whatever its date or their time on ART; the denominator stays everyone Active (vl_tx)
     masks["vl_supp_tx"] = active_all & (vl < 1000)
+    # IPI VLS on ART (agreed 2026-11-28): denominator = the NDR enrolled pool (Active, print status ENROLLED) found
+    # in the EMR line list; numerator = those with a VL result in the 12 months to the line-list date below 1,000
+    # (any time on ART)
+    if "ndr_cohort" in d and not cohort:
+        enr = d["ndr_cohort"].astype(str).str.contains("enr", regex=False)
+        masks["ipi_vls_den"] = enr
+        masks["ipi_vls_num"] = enr & vl_win(vl_date) & (vl < 1000)
     # EMR waterfall for the quarter the linelist date falls in (deck 'Continuity on Treatment'):
     # previous-quarter status from previous_quarter_status; the starting TX_CURR comes from that
     # table itself (engine), so clients no longer in the linelist land in 'gain/loss'

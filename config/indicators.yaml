@@ -31,9 +31,9 @@ ipi:
   - code: IPI_VLS_ON_ART
     name: Viral suppression among clients on ART
     pillar: 3rd 95
-    measures: "Everyone on ART whose latest VL result is below 1,000 copies/mL (any date, any time on ART), over everyone on ART. Clients with no result count against it"
-    num: vl_supp_tx      # every Active client whose latest result is < 1000, any date (programme team's count)
-    den: vl_tx           # everyone Active in the EMR line list: the VL cascade's own base (Power BI VL rules)
+    measures: "Enrolled clients on ART (NDR print status ENROLLED) whose VL result in the last 12 months is below 1,000 copies/mL, over all enrolled clients on ART. Clients with no result in the 12 months count against it"
+    num: ipi_vls_num     # enrolled pool, a result in the 12 months to the line-list date, < 1000 (agreed 2026-11-28)
+    den: ipi_vls_den     # enrolled pool: NDR Active + ENROLLED, looked up in the EMR line list
     kind: rate
     target: IPI_VLS_ON_ART
     source: EMR line list (central repository)
