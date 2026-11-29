@@ -354,7 +354,33 @@ footer{color:var(--ink-3);font-size:14px;max-width:1360px;margin:0 auto;padding:
 .imd-mark{position:absolute;top:12px;right:16px;width:62px;height:62px;padding:7px;border-radius:50%;transform:rotate(-8deg);pointer-events:none;
   background:radial-gradient(circle at 35% 30%,#FFFDF6,#EADCB8 70%,#CDB98E);border:2px solid var(--gold);box-shadow:0 8px 14px -6px rgba(0,0,0,.55),inset 0 -3px 6px rgba(120,90,40,.25)}
 .pg-hero.has-mark>h2,.pg-hero.has-mark>.pv-sub{padding-right:70px}
-@media (max-width:640px){.imd-band{flex-direction:column;align-items:flex-start;padding:12px 16px}.imd-band .ic{width:56px;height:56px}.imd-mark{width:42px;height:42px}}/* ---------- PCS/VP page ---------- */
+@media (max-width:640px){.imd-band{flex-direction:column;align-items:flex-start;padding:12px 16px}.imd-band .ic{width:56px;height:56px}.imd-mark{width:42px;height:42px}}
+/* ---------- 16 Days of Activism against GBV (25 Nov to 10 Dec 2026): a temporary theme, on until Friday 11 Dec 06:00 (gbvOn) ---------- */
+/* ECEWS colours stay; orange (the campaign colour) accents, a 3D ribbon, shield, hands and voice icons, a day-by-day countdown */
+.gbv-band{position:relative;display:flex;gap:20px;align-items:center;margin:12px 0 4px;padding:16px 22px;border-radius:8px;color:var(--ink);
+  background:var(--noise),linear-gradient(100deg,var(--card-hi),var(--card));border:1px solid var(--edge);border-left:6px solid #E8731A;
+  box-shadow:inset 0 1px 0 var(--bevel-hi),0 10px 22px -16px var(--shadow)}
+.gbv-band .ic{flex:none;width:78px;height:78px;filter:drop-shadow(0 6px 6px rgba(90,40,5,.35))}
+.gbv-band .bd{flex:1;min-width:0}
+.gbv-band{--gbv:#B5530C}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .gbv-band{--gbv:#F2A35E}}
+:root[data-theme="dark"] .gbv-band{--gbv:#F2A35E}
+.gbv-band .t{font-family:var(--caps);letter-spacing:2px;font-size:12px;color:var(--gbv)}
+.gbv-band .q{font-family:var(--display);font-style:italic;font-weight:600;font-size:21px;line-height:1.25;color:var(--ink);margin:2px 0}
+.gbv-band p{margin:3px 0 0;font-size:16px;line-height:1.4;color:var(--ink-2)}
+.gbv-band p b{color:var(--ink)}
+.gbv-cd{flex:none;text-align:center;padding:8px 14px;border-radius:8px;background:linear-gradient(160deg,#F28B2E,#C9580C);color:#FFF7EC;
+  box-shadow:0 8px 16px -8px rgba(120,50,5,.6),inset 0 1px 0 rgba(255,255,255,.35)}
+.gbv-cd .d{font-family:var(--display);font-weight:700;font-size:34px;line-height:1}
+.gbv-cd .l{font-family:var(--caps);font-size:10.5px;letter-spacing:1.5px;text-transform:uppercase;opacity:.95}
+.gbv-pips{display:flex;gap:4px;margin-top:9px;flex-wrap:wrap}
+.gbv-pips i{width:15px;height:6px;border-radius:3px;background:var(--track)}
+.gbv-pips i.on{background:#E8731A}.gbv-pips i.now{background:#E8731A;box-shadow:0 0 0 2px rgba(232,115,26,.35)}
+.gbv-pips span{font-size:12px;color:var(--ink-3);margin-left:6px;line-height:6px}
+.gbv-mark{position:absolute;top:12px;right:16px;width:62px;height:62px;padding:7px;border-radius:50%;transform:rotate(-8deg);pointer-events:none;
+  background:radial-gradient(circle at 35% 30%,#FFF8EE,#F6D3AE 70%,#E7A86B);border:2px solid #E8731A;box-shadow:0 8px 14px -6px rgba(0,0,0,.55),inset 0 -3px 6px rgba(140,60,10,.25)}
+@media (max-width:640px){.gbv-band{flex-wrap:wrap;padding:12px 16px;gap:12px}.gbv-band .ic{width:54px;height:54px}.gbv-band .bd{flex-basis:100%;order:3}.gbv-cd{margin-left:auto}.gbv-mark{width:42px;height:42px}}
+/* ---------- PCS/VP page ---------- */
 .pv-hero,.pg-hero{position:relative;overflow:hidden;border-radius:8px;padding:22px 24px 20px;color:var(--on-cloth);
   background:radial-gradient(120% 140% at 100% 0%,rgba(184,145,58,.35),transparent 55%),linear-gradient(135deg,var(--cloth),var(--cloth-2));
   border:1px solid var(--cloth-2);box-shadow:0 10px 24px -14px var(--shadow)}
@@ -3673,7 +3699,83 @@ function imdBand(){
   const b = document.createElement("section"); b.className="imd-band";
   b.innerHTML = `${imdIcon({overview:"stache",hts:"hat",art:"tie",vl:"bow",pmtct:"hat",pbs:"stache"}[page], "imb", "ic")}<div><div class="t">International Men's Day · 19 November</div><div class="q">${q}</div><p>${line}</p></div>`;
   if(h) h.after(b); else document.getElementById("main").prepend(b);
-}function heroBand(){
+}
+/* 16 Days of Activism against Gender-Based Violence, 25 Nov to 10 Dec 2026, off on Friday 11 Dec 06:00 (viewer's clock; ?gbv=1 previews it,
+   ?gbv=N previews day N). ECEWS colours stay: orange accents, 3D icons, a countdown and a daily line, with our own PCS/VP survivor figures. */
+const GBV_START = new Date(2026,10,25);
+function gbvDay(){ const m = location.search.match(/[?&]gbv=(\d+)/); if(m) return Math.max(1,Math.min(16,+m[1]||1));
+  const t=Date.now(); if(t<GBV_START.getTime() || t>=new Date(2026,11,11,6).getTime()) return 0;
+  return Math.max(1,Math.min(16,Math.floor((t-GBV_START.getTime())/864e5)+1)); }
+const gbvOn = () => gbvDay()>0;
+function gbvIcon(kind, id, cls){
+  const svg = body => `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true">${body}</svg>`;
+  if(kind==="shield") return svg(`<defs><linearGradient id="${id}s" x1="0" x2="1"><stop offset="0" stop-color="#1F5A45"/><stop offset=".5" stop-color="#163F31"/><stop offset="1" stop-color="#0B241B"/></linearGradient>
+    <linearGradient id="${id}o" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7A04B"/><stop offset="1" stop-color="#C9580C"/></linearGradient></defs>
+    <path d="M50 6 L86 18 C86 52 72 78 50 94 C28 78 14 52 14 18 Z" fill="url(#${id}s)" stroke="#C9A04A" stroke-width="3"/>
+    <path d="M50 14 L78 23 C78 51 67 71 50 84 Z" fill="#fff" opacity=".08"/>
+    <path d="M50 70 C36 60 28 52 28 42 C28 35 33 30 39 30 C44 30 48 33 50 37 C52 33 56 30 61 30 C67 30 72 35 72 42 C72 52 64 60 50 70 Z" fill="url(#${id}o)"/>
+    <path d="M36 36 C38 33 41 33 43 35 C39 36 37 39 36 43 Z" fill="#fff" opacity=".45"/>`);
+  if(kind==="hands") return svg(`<defs><linearGradient id="${id}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7A04B"/><stop offset="1" stop-color="#B84E0A"/></linearGradient>
+    <linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2F6A52"/><stop offset="1" stop-color="#0F3125"/></linearGradient></defs>
+    <path d="M8 58 C18 50 30 48 42 52 L58 58 C63 60 62 67 56 67 L40 65 L60 70 C70 72 80 66 92 56 L92 80 C78 90 62 92 46 86 L8 74 Z" fill="url(#${id}g)"/>
+    <path d="M12 60 C20 55 30 53 40 56 L30 58 C24 59 18 62 12 66 Z" fill="#fff" opacity=".14"/>
+    <path d="M50 46 C38 38 31 31 31 23 C31 17 35 13 40 13 C45 13 48 16 50 20 C52 16 55 13 60 13 C65 13 69 17 69 23 C69 31 62 38 50 46 Z" fill="url(#${id}h)"/>
+    <path d="M37 19 C39 16 42 16 44 18 C40 19 38 22 37 25 Z" fill="#fff" opacity=".45"/>`);
+  if(kind==="voice") return svg(`<defs><linearGradient id="${id}v" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7A04B"/><stop offset="1" stop-color="#B84E0A"/></linearGradient></defs>
+    <path d="M14 40 L30 40 L66 18 L66 82 L30 60 L14 60 Z" fill="url(#${id}v)"/><rect x="10" y="38" width="22" height="24" rx="4" fill="#163F31"/>
+    <path d="M30 62 L40 84 L50 84 L44 64 Z" fill="#163F31"/><path d="M34 42 L62 25 L62 34 L36 48 Z" fill="#fff" opacity=".3"/>
+    <path d="M76 36 C82 42 82 58 76 64" stroke="#C9A04A" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M84 28 C94 38 94 62 84 72" stroke="#C9A04A" stroke-width="5" fill="none" stroke-linecap="round" opacity=".7"/>`);
+  return svg(`<defs><linearGradient id="${id}r" x1="0" x2="1"><stop offset="0" stop-color="#C9580C"/><stop offset=".5" stop-color="#F28B2E"/><stop offset="1" stop-color="#A9450A"/></linearGradient>
+    <linearGradient id="${id}k" x1="0" x2="1"><stop offset="0" stop-color="#8F3A08"/><stop offset="1" stop-color="#C9580C"/></linearGradient></defs>
+    <path d="M50 52 L30 94 L19 86 L41 42 Z" fill="url(#${id}k)"/><path d="M50 52 L70 94 L81 86 L59 42 Z" fill="url(#${id}r)"/>
+    <path d="M50 54 C30 36 30 8 50 8 C70 8 70 36 50 54 Z M50 42 C59 31 59 18 50 18 C41 18 41 31 50 42 Z" fill="url(#${id}r)" fill-rule="evenodd"/>
+    <path d="M42 14 C46 10 52 10 55 12 C49 12 45 16 43 22 Z" fill="#fff" opacity=".45"/><path d="M63 48 L76 76 L72 79 L60 52 Z" fill="#fff" opacity=".18"/>`);
+}
+// one line for each of the 16 days
+const GBV_LINES = [
+  "Sixteen days. One message: no excuse for violence, at home, at work or in the clinic.",
+  "Ask, listen, believe. A survivor who is heard is a survivor who comes back.",
+  "Silence protects the abuser. Our questions protect the client.",
+  "Every screening is a door. Make it safe enough to walk through.",
+  "Care in 72 hours: PEP, emergency contraception, counselling. Time is treatment.",
+  "Violence drives people off treatment. Safety keeps them on it.",
+  "Index testing only works when it is safe. Screen first, then notify.",
+  "A child who discloses is trusting us with their life. Act the same day.",
+  "Respect is not optional. Consent is not complicated.",
+  "Men as allies: fathers, partners and sons who say “not in my house.”",
+  "Confidential means confidential. Trust is the first service we give.",
+  "From identification to care, no survivor should fall through the gap.",
+  "Strong referrals save lives: health, legal, shelter, psychosocial.",
+  "Prevention is everyone's job, from the facility gate to the community.",
+  "Keep the promise after the 16 days. Every day is a day to end violence.",
+  "Human Rights Day: a life free from violence is a right, not a privilege."];
+const GBV_ICON = {overview:"ribbon", ipi:"shield", hts:"voice", phrh:"shield", pcsvp:"hands", naomi:"ribbon", art:"shield", vl:"hands", pmtct:"hands", tb:"ribbon", ahd:"voice", pbs:"ribbon"};
+function gbvBand(){
+  const day = gbvDay(); if(!day) return;
+  const h = document.querySelector("#main .pg-hero, #main .pv-hero");
+  if(h && !h.querySelector(".gbv-mark")){ h.classList.add("has-mark"); h.insertAdjacentHTML("beforeend", gbvIcon(GBV_ICON[page]||"ribbon", "gbh", "gbv-mark")); }
+  if(!["overview","pcsvp","hts","art","pmtct","phrh"].includes(page) || document.querySelector("#main .gbv-band")) return;
+  const V = pvData(), t = V ? V.tot : {}, g = k => t[k]||0, surv = g("surv_u15")+g("surv_15p");
+  const asOf = V ? ` (PCS/VP week ${V.wk}, ${esc(fmtDate(V.date))})` : "";
+  const lines = {
+    overview: V ? `So far this year${asOf}: <b>${n(surv)}</b> survivors identified, <b>${n(g("pvc_total"))}</b> given post-violence care and <b>${n(g("ipv_total"))}</b> clients identified with intimate partner violence.`
+                : `Screen every client for violence, offer care the same day, and refer with a warm hand-off.`,
+    pcsvp: V ? `<b>${n(g("pvc_total"))}</b> survivors given post-violence care${asOf}. Of <b>${n(g("pep_eligible"))}</b> eligible for PEP, <b>${n(g("pep_initiated"))}</b> started and <b>${n(g("pep_completed"))}</b> completed.`
+             : `No PCS/VP figures yet for this view.`,
+    hts: `Screen for intimate partner violence before index testing and partner notification.${V?` <b>${n(g("ipv_hts"))}</b> clients identified with IPV at HTS${asOf}.`:""}`,
+    art: `Violence is a reason clients miss visits. Ask about safety at EAC and when a client returns.${V?` <b>${n(g("ipv_eac"))}</b> identified with IPV at first EAC${asOf}.`:""}`,
+    pmtct: `Pregnancy can raise the risk of violence. Ask at every ANC visit, in private, and offer support.`,
+    phrh: `Key populations face more violence and less protection. Safe spaces and non-judgemental care keep them in services.`};
+  const left = 16-day, pips = Array.from({length:16},(_,i)=>`<i class="${i+1<day?"on":i+1===day?"now":""}"></i>`).join("");
+  const b = document.createElement("section"); b.className="gbv-band";
+  b.innerHTML = `${gbvIcon({overview:"ribbon",pcsvp:"shield",hts:"voice",art:"hands",pmtct:"shield",phrh:"hands"}[page], "gbb", "ic")}
+    <div class="bd"><div class="t">16 Days of Activism against Gender-Based Violence · Day ${day} of 16</div><div class="q">${GBV_LINES[day-1]}</div><p>${lines[page]}</p>
+    <div class="gbv-pips" aria-hidden="true">${pips}<span>${left?`${left} day${left>1?"s":""} to Human Rights Day, 10 December`:"Today is Human Rights Day"}</span></div></div>
+    <div class="gbv-cd" title="Days left in the campaign"><div class="d">${left||"🧡"}</div><div class="l">${left?`day${left>1?"s":""} left`:"final day"}</div></div>`;
+  if(h) h.after(b); else document.getElementById("main").prepend(b);
+}
+function heroBand(){
   if(["methods","flow","live"].includes(page)) return;
   if(document.querySelector("#main .pg-hero")) return;
   const k = document.querySelector("#main > .kpis"), lab = (PAGES.find(x=>x[0]===page)||[,""])[1];
@@ -3690,7 +3792,7 @@ function imdBand(){
       <circle cx="23" cy="23" r="${r}" fill="none" stroke="var(--gold)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(C*p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 23 23)"/></svg>`); });
 }
 function afterRender(){
-  heroBand(); imdBand();
+  heroBand(); imdBand(); gbvBand();
   enhanceSelects(document);
   const ms=document.getElementById("m-search");
   if(ms){ methodsSearch(false);
