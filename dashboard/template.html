@@ -535,7 +535,7 @@ const D = window.__D; delete window.__D;
 const LOADING = document.querySelector("#main .loading").outerHTML;   // the same loading screen the page opens with
 const SPEED = "ECEWS SPEED";
 const PAGES = [["overview","Overview"],["ipi","IPI & Non-IPI"],["hts","HIV Testing Services"],["phrh","PHRH"],["pcsvp","PCS/VP"],["naomi","Saturation"],["art","Current on Treatment"],["vl","Viral Load"],
-  ["pmtct","AP3/PMTCT"],["tb","TB"],["ahd","AHD"],["pbs","Biometrics"],["live","Live data entry"],["methods","How it's calculated"],["flow","Data flow"]];
+  ["pmtct","AP3/PMTCT"],["tb","TB"],["ahd","AHD"],["pbs","Biometrics"],["verif","Verification"],["live","Live data entry"],["methods","How it's calculated"],["flow","Data flow"]];
 let page = "overview", IPID = null, WHO = null;
 const F = {state:"", lga:"", fac:"", sex:"", age:""};
 try { Object.assign(F, JSON.parse(localStorage.getItem("speed.filters")||"{}")); } catch(e){}
@@ -606,6 +606,7 @@ function usePart(n,x){
   if(x.vl_gap_clients) VG=x.vl_gap_clients;
   if(x.eac_clients) EC=x.eac_clients;
   if(x.txn_clients) TXC=x.txn_clients;
+  if(x.verif_ids) VI=x.verif_ids;
   if(x.pbs_clients){ PC=x.pbs_clients; if(!PC.cats[PBSCAT]) PBSCAT=Object.keys(PC.cats)[0]||""; }
   if(x.trend_series) TS=x.trend_series;
   if(x.methods) ME=x.methods; }
@@ -1918,6 +1919,117 @@ function txNewCascade(v){
    Fetched only when the button is clicked (a live build keeps it in its own part). */
 let TXC = D.txn_clients || {cols:[], rows:[], dict:{}};
 const txv = (r,c) => { const v=r[3+TXC.cols.indexOf(c)]; return TXC.dict&&TXC.dict[c] ? TXC.dict[c][v] : v; };
+/* ---------- Client physical verification (CDC re-verification): ODK submissions vs the EMR ----------
+   D.verif: one row per verified client [facility, sex, age, seen, seen_where, services, pims, emr, emr_bio, ndr_bio, visit,
+   emr_verified, repeat] (categories via dict, no IDs) and the EMR clients seen since the exercise started that are not on ODK
+   (left: [facility, sex, age, last_pickup, emr_bio, ndr_bio]). The IDs are a client list (verif_ids), fetched for the CSVs. */
+let VI = D.verif_ids || {rows:[], left:[]};
+function verifRows(){
+  const V=D.verif; if(!V) return null;
+  const sexI=F.sex?DM.sex.indexOf(F.sex):-1, geo=F.state||F.lga||F.fac, b=P.end<D.meta.as_of?P.end:D.meta.as_of;
+  const ok=r=>(r[0]<0?!geo:facPass(r[0],F))&&(sexI<0||r[1]===sexI)&&agePass(r[2],F.age);
+  const ci=k=>V.cols.indexOf(k)+3, li=k=>V.left_cols.indexOf(k)+3;
+  const val=(r,k)=>{ const i=ci(k), d=V.dict[k]; return d?d[r[i]]:r[i]; }, lval=(r,k)=>{ const i=li(k), d=V.left_dict[k]; return d?d[r[i]]:r[i]; };
+  const rows=V.rows.map((r,j)=>[r,j]).filter(([r])=>ok(r)&&(!val(r,"seen")||val(r,"seen")<=b));
+  const left=(V.left||[]).map((r,j)=>[r,j]).filter(([r])=>ok(r)&&lval(r,"last_pickup")<=b);
+  return {V, rows, left, val, lval};
+}
+function verifPage(){
+  const X=verifRows();
+  if(!X) return `<section class="c3d">${secH("Client physical verification","ODK submissions compared with the EMR")}
+    <div class="empty"><b>No ODK export yet.</b> Download the submissions of <i>Client Physical Verification – ECEWS</i> from KoboToolbox
+    (Data → Downloads → XLS) and save it in the inbox as <code>odk_verification_&lt;date&gt;.xlsx</code>. The next update compares every client
+    with the EMR: status, prints on the EMR, NDR print status, PIMS outcome and whether the EMR shows the visit.</div>
+    <p class="drillnote">The EMR verification module is not in the CDR yet (checked 30 Nov 2026). Once it is, each client's EMR verification is compared with the ODK record here too.</p></section>`;
+  const {V, rows, left, val, lval}=X, N=rows.length;
+  const cnt=(k,arr=rows,f=val)=>{ const m=new Map(); for(const [r] of arr){ const v=f(r,k); m.set(v,(m.get(v)||0)+1); } return m; };
+  const c=k=>cnt(k), g=(m,v)=>m.get(v)||0;
+  const emr=c("emr"), eb=c("emr_bio"), nb=c("ndr_bio"), pm=c("pims"), vis=c("visit"), wh=c("seen_where"), ev=c("emr_verified");
+  const found=N-g(emr,"Not found in EMR"), act=g(emr,"Active"), rep=rows.reduce((s,[r])=>s+(+val(r,"repeat")||0),0);
+  const pimsDone=N-g(pm,"Not checked on PIMS")-g(pm,"Not recorded");
+  const svc=new Map(); for(const [r] of rows) for(const s of String(val(r,"services")).split("; ")) svc.set(s,(svc.get(s)||0)+1);
+  const L=left.length, due=act+L;
+  const hero=`<div class="kpis">${kpi(n(N),"Clients verified on ODK",`${n(N+rep)} submissions${rep?` · ${n(rep)} repeats`:""}`)}
+    ${kpi(pct(div(found,N)),"Found in the EMR",`${n(found)} of ${n(N)} · ${n(N-found)} not found`,rateStatus(div(found,N),.98))}
+    ${kpi(pct(div(act,found)),"Active on the EMR",`${n(act)} of ${n(found)} found`,rateStatus(div(act,found),.95))}
+    ${kpi2("Prints of the clients found",[[pct(div(g(eb,"Valid print"),found),0),"valid on the EMR"],[pct(div(g(nb,"Enrolled"),found),0),"enrolled on the NDR"]],`${n(g(eb,"Valid print"))} · ${n(g(nb,"Enrolled"))} of ${n(found)}`)}
+    ${kpi(pct(div(pimsDone,N)),"Checked on PIMS",`${n(g(pm,"Unique"))} unique · ${n(g(pm,"Duplicate"))} duplicate · ${n(g(pm,"Invalid fingerprint"))} invalid`)}
+    ${kpi(V.module?pct(div(g(ev,"Verified on EMR"),found)):"Pending","Verified on the EMR module",V.module?`${n(g(ev,"Verified on EMR"))} of ${n(found)}`:"module not in the CDR yet")}
+    ${kpi(n(L),"Seen on the EMR, not on ODK",`active, pickup since ${fmtDate(V.start)} · ${pct(div(act,due),0)} of ${n(due)} done`,rateStatus(div(act,due),.9))}</div>
+    <p class="drillnote">ODK export <b>${esc(V.file)}</b> · verification from ${esc(fmtDate(V.start))} · compared with the EMR line list of ${esc(fmtDate(V.linelist_as_of))}
+    (DATIM code + client ID; ART number, hospital number or EMR ID) and the NDR print status · up to ${esc(fmtDate(P.end<D.meta.as_of?P.end:D.meta.as_of))}${V.unmatched_facilities?.length?` · facility not recognised on ${V.unmatched_facilities.length} form entr${V.unmatched_facilities.length>1?"ies":"y"}: ${esc(V.unmatched_facilities.slice(0,5).join(", "))}`:""}</p>`;
+  const col={"Active":"var(--bar-good)","Valid print":"var(--bar-good)","Enrolled":"var(--bar-good)","Unique":"var(--bar-good)","Pickup within 7 days":"var(--bar-good)","Verified on EMR":"var(--bar-good)",
+    "Not found in EMR":"var(--bar-critical)","Duplicate":"var(--bar-critical)","Invalid fingerprint":"var(--bar-critical)","Not in NDR":"var(--bar-warning)","No print":"var(--bar-warning)","Invalid print":"var(--bar-critical)"};
+  const bars=(m,tot,order=[])=>hbars([...m].filter(([k])=>k!=="").sort((a,b)=>(order.indexOf(a[0])+1||99)-(order.indexOf(b[0])+1||99)||b[1]-a[1])
+      .map(([k,v])=>({l:k,v,c:col[k]||(/Not |No |Dead|IIT|Discontinued|Transferred|Could not|Duplicate record/.test(k)?"var(--bar-warning)":"var(--s1)"),txt:`<b>${n(v)}</b> · ${pct(div(v,tot),0)}`})),{max:tot});
+  const panel=(t,note,body)=>`<section class="c3d">${secH(t,note)}${body}</section>`;
+  const status=panel("Where the verified clients stand on the EMR","Each client verified on ODK, by current ART status on the EMR",
+    bars(emr,N,["Active","IIT / LTFU","Transferred out","Discontinued","Dead","Could not verify","Duplicate record","No status","Not found in EMR"])
+    +`<p class="drillnote">A client physically seen should be Active on the EMR. Any other status means the EMR has not caught up with the visit, or the wrong client was picked on the form.</p>`);
+  // biometrics: PIMS outcome (ODK) against the NDR print status and the EMR print
+  const pOrd=["Unique","Duplicate","Invalid fingerprint","Not checked on PIMS","Not recorded"], nOrd=[...nb.keys()].filter(k=>k).sort((a,b)=>a==="Enrolled"?-1:b==="Enrolled"?1:(nb.get(b)-nb.get(a)));
+  const xt=new Map(); for(const [r] of rows){ const k=val(r,"pims")+"|"+val(r,"ndr_bio"); xt.set(k,(xt.get(k)||0)+1); }
+  const ebp=new Map(); for(const [r] of rows){ const k=val(r,"pims")+"|"+val(r,"emr_bio"); ebp.set(k,(ebp.get(k)||0)+1); }
+  const bio=panel("Biometrics: PIMS on the day vs the NDR and the EMR","Rows: PIMS outcome recorded on ODK · columns: the client's NDR print status, and the EMR print",
+    `<div class="tw"><table><thead><tr><th>PIMS outcome (ODK)</th><th class="n">Clients</th>${nOrd.map(k=>`<th class="n">NDR: ${esc(k)}</th>`).join("")}<th class="n">EMR valid print</th><th class="n">EMR no / invalid print</th></tr></thead><tbody>
+     ${pOrd.filter(p=>g(pm,p)).map(p=>`<tr><td>${esc(p)}</td><td class="n"><b>${n(g(pm,p))}</b></td>${nOrd.map(k=>`<td class="n">${n(xt.get(p+"|"+k)||0)}</td>`).join("")}<td class="n">${n(ebp.get(p+"|Valid print")||0)}</td><td class="n">${n((ebp.get(p+"|No print")||0)+(ebp.get(p+"|Invalid print")||0))}</td></tr>`).join("")}
+     <tr class="total"><td>All</td><td class="n">${n(N)}</td>${nOrd.map(k=>`<td class="n">${n(g(nb,k))}</td>`).join("")}<td class="n">${n(g(eb,"Valid print"))}</td><td class="n">${n(g(eb,"No print")+g(eb,"Invalid print"))}</td></tr></tbody></table></div>
+     <p class="drillnote">Look first at <b>PIMS unique but not enrolled on the NDR</b> (prints not yet synced, or a different client) and <b>PIMS duplicate or invalid but enrolled on the NDR</b> (the two systems disagree).</p>`);
+  const visit=panel("Does the EMR show the visit?","Last pharmacy pickup on the EMR within 7 days of the date seen on ODK",
+    bars(vis,found,["Pickup within 7 days","No pickup within 7 days","No date seen"])
+    +`<div class="grid g2" style="margin-top:10px"><div><h3 class="minih">Where seen</h3>${bars(wh,N,["Facility","Community"])}</div><div><h3 class="minih">Services on the day</h3>${bars(svc,N)}</div></div>`);
+  // still to verify, by EMR print status
+  const leb=cnt("emr_bio",left,lval), lnb=cnt("ndr_bio",left,lval);
+  const todo=panel("Still to verify","Active on the EMR with a pharmacy pickup since the exercise started, not on ODK",
+    `<div class="pv-chips"><span><b>${n(L)}</b>not yet on ODK</span><span><b>${n(g(leb,"Valid print"))}</b>valid print on the EMR</span><span><b>${n(g(lnb,"Enrolled"))}</b>enrolled on the NDR</span><span><b>${n(g(leb,"No print")+g(leb,"Invalid print"))}</b>no valid print on the EMR</span></div>
+     <p class="drillnote">These clients came to the facility (pickup on the EMR) but no verification form was sent for them.</p>`);
+  const module=panel("EMR verification module",V.module?"Verified on the EMR vs verified on ODK":"Waiting for the module in the CDR",
+    V.module?bars(ev,found,["Verified on EMR","Not verified on EMR"]):`<div class="empty">The EMR module is being deployed. Once its fields are in the CDR line list, every client here is checked for an EMR verification too (same client, same date).</div>`);
+  // by facility
+  const fx=new Map(), bump=(i,k,v=1)=>{ const o=fx.get(i)||{}; o[k]=(o[k]||0)+v; fx.set(i,o); };
+  for(const [r] of rows){ const i=r[0], s=val(r,"emr"); bump(i,"n"); if(s==="Not found in EMR") bump(i,"nf"); else { bump(i,"f"); if(s==="Active") bump(i,"a");
+    if(val(r,"emr_bio")==="Valid print") bump(i,"eb"); if(val(r,"ndr_bio")==="Enrolled") bump(i,"nb"); if(val(r,"visit")==="Pickup within 7 days") bump(i,"v"); }
+    const p=val(r,"pims"); if(p==="Unique") bump(i,"pu"); if(p==="Duplicate"||p==="Invalid fingerprint") bump(i,"pd"); }
+  for(const [r] of left) bump(r[0],"l");
+  const fr=[...fx].map(([i,o])=>({i,o,s:i<0?"":FAC[i].state,l:i<0?"":FAC[i].lga,f:i<0?"Facility not recognised":FAC[i].facility})).sort((a,b)=>a.s.localeCompare(b.s)||a.l.localeCompare(b.l)||a.f.localeCompare(b.f));
+  const q=(o,k)=>o[k]||0;
+  const fac=panel("By facility","Verified on ODK, what the EMR and NDR show, and clients still to verify",
+    `<div class="tw"><table><thead><tr><th>State</th><th>LGA</th><th>Facility</th><th class="n">On ODK</th><th class="n">Found</th><th class="n">Active</th><th class="n">Not found</th><th class="n">EMR valid print</th><th class="n">NDR enrolled</th><th class="n">PIMS unique</th><th class="n">PIMS dup. / invalid</th><th class="n">EMR pickup ±7 d</th><th class="n">Still to verify</th><th class="n">Done</th></tr></thead><tbody>
+     ${fr.map(({o,s,l,f})=>{ const d=div(q(o,"a"),q(o,"a")+q(o,"l")); return `<tr><td>${esc(s)}</td><td>${esc(l)}</td><td>${esc(f)}</td><td class="n">${n(q(o,"n"))}</td><td class="n">${n(q(o,"f"))}</td><td class="n">${n(q(o,"a"))}</td><td class="n">${n(q(o,"nf"))}</td><td class="n">${n(q(o,"eb"))}</td><td class="n">${n(q(o,"nb"))}</td><td class="n">${n(q(o,"pu"))}</td><td class="n">${n(q(o,"pd"))}</td><td class="n">${n(q(o,"v"))}</td><td class="n">${n(q(o,"l"))}</td><td class="n">${pct(d,0)}${dot(rateStatus(d,.9))}</td></tr>`; }).join("")}
+     </tbody></table></div><p class="drillnote">Done = active clients verified ÷ (verified + still to verify).</p>`);
+  // week by week (date seen)
+  const wk=new Map(); for(const [r] of rows){ const d=val(r,"seen"); if(!d) continue; const t=dOf(d), m=new Date(t.getTime()-((t.getDay()+6)%7)*DAY), k=iso(m); wk.set(k,(wk.get(k)||0)+1); }
+  const wks=[...wk.keys()].sort(); let cum=0;
+  const trend=wks.length>1?panel("Week by week","Clients verified each week (by date seen) and to date",
+      lineChart([{l:"Verified to date",c:"var(--s1)",pts:wks.map(d=>({d,v:(cum+=wk.get(d))}))},{l:"Verified that week",c:"var(--s2)",pts:wks.map(d=>({d,v:wk.get(d)}))}],{label:"Verification weekly",weekly:true,endLabel:true,H:220}))
+    :"";
+  const dl=!(D.meta.archived||D.meta.shared)?`<div class="dimbar" style="margin-bottom:4px"><span class="drillnote" style="margin:0">Client lists for follow-up (IDs only, this view's filters): every verified client with what does not agree, and the clients still to verify.</span>
+     <button class="reset" data-verifcsv="v" style="margin-left:auto">Verified clients (CSV)</button><button class="reset" data-verifcsv="l">Still to verify (CSV)</button></div>`:"";
+  return hero+dl+`<div class="grid g2">${status}${visit}</div>${bio}<div class="grid g2">${todo}${module}</div>`+trend+fac;
+}
+async function verifCsv(btn){
+  if(MAN && MAN.parts.verif && PART.verif!=="ready"){ btn.disabled=true; const t=btn.textContent; btn.textContent="Preparing…";
+    try{ const x=await (await fetch(MAN.base+MAN.parts.verif)).json(); usePart("verif",x); PART.verif="ready"; }catch(e){ btn.textContent=t; btn.disabled=false; alert("Could not load the client list. Refresh the page and try again."); return; }
+    btn.textContent=t; btn.disabled=false; }
+  const X=verifRows(); if(!X) return;
+  if(!VI.rows.length){ alert(D.meta.archived||D.meta.shared?"Client lists are not included in this copy of the dashboard.":"No verification client list in this build."); return; }
+  const {rows,left,val,lval}=X, q=s=>`"${String(s??"").replaceAll('"','""')}"`, fc=i=>i<0?{state:"",lga:"",facility:""}:FAC[i];
+  let head, lines;
+  if(btn.dataset.verifcsv==="v"){
+    head=["State","LGA","Facility","Client ID (ODK)","ART number (EMR)","Sex","Age band","Date seen","Where seen","Services","PIMS outcome","EMR status","EMR print","NDR print status","EMR pickup within 7 days","EMR verification","Repeat submissions","To check"];
+    lines=rows.map(([r,j])=>{ const f=fc(r[0]), id=VI.rows[j]||[], chk=[];
+      const s=val(r,"emr"); if(s==="Not found in EMR") chk.push("not found in EMR"); else { if(s!=="Active") chk.push("not active on EMR");
+        if(val(r,"emr_bio")!=="Valid print") chk.push("no valid print on EMR"); if(val(r,"ndr_bio")!=="Enrolled") chk.push("not enrolled on NDR");
+        if(val(r,"visit")!=="Pickup within 7 days") chk.push("EMR does not show the visit"); }
+      const p=val(r,"pims"); if(p==="Duplicate"||p==="Invalid fingerprint") chk.push("PIMS "+p.toLowerCase()); if(p==="Not checked on PIMS") chk.push("not checked on PIMS");
+      if(+val(r,"repeat")) chk.push("submitted more than once");
+      return [f.state,f.lga,f.facility,id[0],id[1],DM.sex[r[1]],AGE[r[2]],val(r,"seen"),val(r,"seen_where"),val(r,"services"),p,s,val(r,"emr_bio"),val(r,"ndr_bio"),val(r,"visit"),val(r,"emr_verified"),val(r,"repeat"),chk.join("; ")].map(q).join(","); });
+  } else {
+    head=["State","LGA","Facility","DATIM code","ART number","Hospital number","Sex","Age band","Last pickup (EMR)","EMR print","NDR print status"];
+    lines=left.map(([r,j])=>{ const f=fc(r[0]), id=VI.left[j]||[]; return [f.state,f.lga,f.facility,id[2],id[0],id[1],DM.sex[r[1]],AGE[r[2]],lval(r,"last_pickup"),lval(r,"emr_bio"),lval(r,"ndr_bio")].map(q).join(","); });
+  }
+  const el=document.createElement("a"); el.href=URL.createObjectURL(new Blob(["﻿"+[head.map(q).join(",")].concat(lines).join("\r\n")],{type:"text/csv"}));
+  el.download=`verification_${btn.dataset.verifcsv==="v"?"verified":"still_to_verify"}_${(F.fac||F.lga||F.state||"SPEED").replace(/[^\w-]+/g,"_")}.csv`; el.click(); URL.revokeObjectURL(el.href); }
 async function txnCsv(btn){
   if(MAN && MAN.parts.txn && PART.txn!=="ready"){ btn.disabled=true; const t=btn.textContent; btn.textContent="Preparing…";
     try{ const x=await (await fetch(MAN.base+MAN.parts.txn)).json(); usePart("txn",x); PART.txn="ready"; }catch(e){ btn.textContent=t; btn.disabled=false; alert("Could not load the client list. Refresh the page and try again."); return; }
@@ -4006,7 +4118,7 @@ function render(){
   document.getElementById("nav").innerHTML=PAGES.filter(([k])=>(k!=="ipi"||ipiOn)&&(k!=="live"||LV.on)).map(([k,l])=>`<a href="#${k}"${k===page?' aria-current="page"':""}>${l}</a>`).join("");
   document.getElementById("filters").innerHTML=page==="live"?"":filtersBar();
   const fn={overview,hts:htsPage,art:artPage,vl:vlPage,pmtct:pmtctPage,tb:tbPage,ahd:ahdPage,pbs:pbsPage,trends:artPage,naomi:naomiPage,
-    ipi:()=>IPID?ipiDetail(IPID):ipiPage(),live:livePage,phrh:phrhPage,pcsvp:pcsvpPage,methods:methodsPage,flow:flowPage}[page]||overview;
+    ipi:()=>IPID?ipiDetail(IPID):ipiPage(),live:livePage,phrh:phrhPage,pcsvp:pcsvpPage,verif:verifPage,methods:methodsPage,flow:flowPage}[page]||overview;
   document.getElementById("who").innerHTML = WHO ? `<span>${ico("user",20)} Hi, <b>${esc(WHO.name)}</b></span><a href="/logout" title="${esc(WHO.email)}">Sign out</a>` : "";
   const hello = page==="overview" && WHO ? `<h2 class="hello">Hi, ${esc(WHO.name)} <small>here is where the programme stands for ${esc(P.label)}</small></h2>` : "";
   WIN=windowSet();
@@ -4063,6 +4175,7 @@ document.addEventListener("click", e=>{
   if(e.target.closest("#f-reset")){Object.assign(F,{state:"",lga:"",fac:"",sex:"",age:""}); render(); return;}
   const pcsvB=e.target.closest("[data-pcsv]"); if(pcsvB){ pivotCsv(pcsvB.dataset.pcsv); return; }
   const txcB=e.target.closest("[data-txncsv]"); if(txcB){ txnCsv(txcB); return; }
+  const vfB=e.target.closest("[data-verifcsv]"); if(vfB){ verifCsv(vfB); return; }
   const bk=e.target.closest("[data-back]"); if(bk){const b=bk.dataset.back;
     if(b==="all") Object.assign(F,{state:"",lga:"",fac:""}); else if(b==="state") Object.assign(F,{lga:"",fac:""}); else F.fac=""; render(); return;}
   const d=e.target.closest("[data-drill]"); if(d){const lv=d.dataset.drill, val=d.dataset.val;

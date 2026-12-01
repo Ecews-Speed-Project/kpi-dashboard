@@ -138,6 +138,9 @@ inbox_patterns:
   joint_ssv: ["joint_ssv*.csv"]
   ipi_inputs: ["IPI_manual_inputs*.xlsx"]   # DQA coverage and JSSV, entered each quarter (kpi/ipi_inputs.py)
   pcsvp: ["PCSVP*.xlsx", "WeeklyBulletinCCMP*.xlsx"]   # PCS/VP (formerly CCMP) weekly bulletin (kpi/pcsvp.py)
+  # Client physical verification (CDC re-verification): the Kobo/ODK export of "Client Physical Verification - ECEWS"
+  # (Data > Downloads, XLS or CSV, XML names or labels), compared with the EMR on the Verification page (kpi/verification.py)
+  verification: ["odk_verification*.xlsx", "odk_verification*.csv", "*Physical*Verification*.xlsx", "*Physical*Verification*.csv"]
   eac: ["eac_linelist*.csv", "eac_linelist*.xlsx", "*EAC*inelist*.xlsx"]   # inbox/eac/ (password in .env EAC_FILE_PASSWORD); used when the CDR EAC table is empty
   # Quarter-end treatment line list (NDR / PHIS3 layout with _Q1.._Q4 columns), e.g. "q4 linelist_phsi3.csv".
   # The quarter comes from the file name (q1..q4); it is used for every treatment number of that quarter.
@@ -225,6 +228,9 @@ columns:
     otz_enrolled: date_enrolled_into_otz
     otz_outcome: otz_outcome
     otz_transitioned: transitioned_adult_clinic
+    # EMR client verification module: not in the CDR yet (checked 2026-11-30). Fill in the column names once it lands
+    verified: ""                    # e.g. physically_verified (Yes/No)
+    verified_date: ""
     new_unique: ndr_unique          # quarter files only: TX_NEW counts clients with the NDR unique flag (q<N>_algo 1-4)
   eac:                              # EAC_Script_Version11 output (CDR eac table); names / DOB are never read
     datim: datim_code

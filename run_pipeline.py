@@ -725,6 +725,18 @@ def finish(cfg, weekly, monthly, linelist, pbs, manual, master, as_of, demo, pre
                     print(f"    {i}")
             except Exception as e:
                 print(f"  WARNING PCS/VP bulletin not read ({f.name}): {type(e).__name__}: {e}")
+        hits = inbox_files(cfg, "verification")     # client physical verification (ODK export) vs the EMR
+        ll_v = manual.get("cdr_linelist") if manual.get("cdr_linelist") is not None else linelist
+        if hits and ll_v is not None and len(ll_v):
+            from kpi.verification import read_odk, compare, encode
+            f = max(hits, key=lambda x: x.stat().st_mtime)
+            try:
+                cl_, left_, sm_ = compare(read_odk(f), ll_v, cfg["columns"]["linelist"], as_of)
+                data["verif"], data["verif_ids"] = encode(cl_, left_, sm_, master, f.name)
+                print(f"  using verification: {f.name} ({sm_['clients']:,} clients, {sm_['found']:,} found in the EMR, "
+                      f"{len(left_):,} seen on the EMR since {sm_['start']} not yet on ODK)")
+            except Exception as e:                 # a bad export must not stop the update
+                print(f"  WARNING verification export not read ({f.name}): {type(e).__name__}: {e}")
     # demo builds never touch live\ (the served dashboard) or archive\
     if not demo:          # HTS team's monthly case finding report (PowerPoint), one per month of the year
         try:
