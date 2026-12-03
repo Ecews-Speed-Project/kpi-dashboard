@@ -727,6 +727,30 @@ def finish(cfg, weekly, monthly, linelist, pbs, manual, master, as_of, demo, pre
                 print(f"  WARNING PCS/VP bulletin not read ({f.name}): {type(e).__name__}: {e}")
         hits = inbox_files(cfg, "verification")     # client physical verification (ODK export) vs the EMR
         ll_v = manual.get("cdr_linelist") if manual.get("cdr_linelist") is not None else linelist
+        mod = manual.get("client_verification")
+        if mod is not None and ll_v is not None and len(ll_v):
+            # the EMR verification module: coverage of last quarter's TX_CURR, the appointment schedule, biometrics
+            from kpi.verification import module_view, read_odk
+            vcfg = cfg.get("verification") or {}
+            try:
+                bf = SOURCES / f"linelist_{vcfg.get('base_linelist', '')}.parquet"
+                base = pd.read_parquet(bf) if bf.is_file() else None
+                odk = None
+                if hits:
+                    f = max(hits, key=lambda x: x.stat().st_mtime)
+                    odk = read_odk(f)
+                snaps = (past or {}).get("ipi_weekly") or (past or {}).get("linelist") or []
+                data["verif"], data["verif_ids"] = module_view(
+                    mod, ll_v, cfg["columns"]["linelist"], master, as_of, base=base, base_label=vcfg.get("base_label", ""),
+                    snaps=snaps, odk=odk, start=str(vcfg.get("start") or ""), window=int(vcfg.get("visit_window_days", 7)))
+                if odk is not None:
+                    data["verif"]["odk_file"] = f.name
+                V = data["verif"]
+                print(f"  verification (EMR module): {len(V['rows']):,} clients verified since {V['start']}"
+                      f" (latest {V['latest']}); base {sum(r[3] for r in V['base']):,}; {len(V['left']):,} came since and not verified")
+            except Exception as e:                 # the verification page must not stop the update
+                print(f"  WARNING verification (EMR module) not built: {type(e).__name__}: {e}")
+            hits = []
         if hits and ll_v is not None and len(ll_v):
             from kpi.verification import read_odk, compare, encode
             f = max(hits, key=lambda x: x.stat().st_mtime)
@@ -969,6 +993,13 @@ def cmd_run():
               "joint_ssv": read_manual(source(cfg, "joint_ssv", m["joint_ssv"])),
               "dqa": read_manual(source(cfg, "dqa", m["dqa"])),
               "ccmp": table(source(cfg, "ccmp", cfg["excel"]["ccmp"]))}
+    vcfg = cfg.get("verification") or {}
+    if vcfg.get("table"):                   # client verification from the EMR module (CDR, refreshed every two hours)
+        try:
+            manual["client_verification"] = read_pg_table(eng, pg.get("schema", "public"), vcfg["table"])
+            print(f"  client verification (EMR module): {len(manual['client_verification']):,} records")
+        except Exception as e:
+            print(f"  WARNING client verification table not read: {type(e).__name__}: {e}")
     from etl.dhis2_client import clean_state
     # Master facility list = both instances (the weekly one has sites the monthly one lacks)
     fac = pd.concat([fac_m, fac_w], ignore_index=True).drop_duplicates("facility_key")

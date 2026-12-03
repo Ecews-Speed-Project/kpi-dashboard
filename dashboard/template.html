@@ -423,6 +423,54 @@ footer{color:var(--ink-3);font-size:14px;max-width:1360px;margin:0 auto;padding:
 .pv-states span b{color:var(--ink)}
 .pv-part{margin:20px 0 0;font-size:22px;padding-bottom:4px;border-bottom:1px solid var(--rule)}
 @media (max-width:640px){ .pv-hero h2{font-size:24px} .pv-big b{font-size:28px} .pv-fun .st{grid-template-columns:1fr auto} .pv-fun .st .t{grid-column:1/-1;order:3} .pv-fun .st .l{text-align:left} }
+.vf-pick{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin:0 0 10px}
+.vf-pick label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;font-family:var(--caps);letter-spacing:.5px;color:var(--ink-3)}
+.vf-pick select{min-width:180px;max-width:320px;padding:5px 8px;border-radius:4px;border:1px solid var(--edge);background:var(--card-hi);color:var(--ink);font-family:var(--body);font-size:15px;letter-spacing:0}
+.vf-cnt{font-size:13px;color:var(--ink-3);padding-bottom:6px}
+.vf-base{margin:16px 0 18px;padding:14px 16px 12px;border-radius:7px;background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.12)}
+.vf-base-h{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;margin-bottom:34px}
+.vf-base-h b{font-family:var(--display);font-size:40px;line-height:1;color:#fff}
+.vf-base-h span{margin-left:8px;font-size:15px;color:#fff}
+.vf-base-h p{margin:0;font-size:13.5px;opacity:.9}
+.vf-track{position:relative;height:26px;border-radius:5px;background:rgba(255,255,255,.14);overflow:visible}
+.vf-fill{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:#5FD39A;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+.vf-tick{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.22)}
+.vf-mark{position:absolute;top:-6px;bottom:-6px;width:0;border-left:2px dashed #fff}
+.vf-mark span{position:absolute;bottom:100%;left:0;transform:translateX(-50%);white-space:nowrap;font-size:12px;background:#fff;color:#1d1d1b;padding:1px 7px;border-radius:9px;margin-bottom:3px}
+.vf-scale{display:flex;justify-content:space-between;font-size:11.5px;opacity:.75;margin-top:4px}
+.vf-key{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;margin-top:8px}
+.vf-key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.vf-key .k-v{background:#5FD39A}.vf-key .k-r{background:rgba(255,255,255,.22)}.vf-key .k-m{width:0;border-left:2px dashed #fff;border-radius:0}
+.vf-sw{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.vf-read{margin:0 0 10px;padding-left:18px;font-size:13.5px;line-height:1.5;color:var(--ink-2)}
+.vf-fac{max-height:620px;overflow:auto;border:1px solid var(--rule-soft);border-radius:5px}
+.vf-fac table{border-collapse:separate;border-spacing:0}
+.vf-fac thead th{position:sticky;top:0;z-index:2;background:var(--card-hi)}
+.vf-fac thead tr:nth-child(2) th{top:31px}
+.vf-fac th.vf-grp{text-align:center !important;border-bottom:1px solid var(--rule-soft)}
+.vf-fac .vf-fn{position:sticky;left:0;z-index:1;background:var(--card);min-width:190px;max-width:260px;box-shadow:1px 0 0 var(--rule-soft)}
+.vf-fac thead .vf-fn{z-index:3;background:var(--card-hi)}
+.vf-fac td.vf-fn{white-space:normal;overflow-wrap:anywhere;width:240px}
+.vf-fac td.vf-fn b{display:block;font-weight:600;line-height:1.25}
+.vf-fac td.vf-fn small{display:block;color:var(--ink-3);font-size:12px}
+.vf-fac tr.vf-st td{background:var(--paper-2);font-size:13px;color:var(--ink-2);font-weight:600}
+.vf-fac tr.vf-st td.vf-fn{background:var(--paper-2);font-family:var(--caps);letter-spacing:.5px}
+.vf-cov{white-space:nowrap}
+.vf-mini{display:inline-block;width:70px;height:8px;border-radius:4px;background:var(--track);margin-right:7px;vertical-align:middle;overflow:hidden}
+.vf-mini span{display:block;height:100%;background:var(--bar-good)}
+.vf-guide{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:7px}
+.vf-guide li{position:relative;padding:8px 12px 8px 16px;border-radius:5px;background:var(--card-hi);border:1px solid var(--rule-soft);font-size:15px;line-height:1.45}
+.vf-guide li:before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:4px;border-radius:2px;background:var(--bar-none)}
+.vf-guide li.vf-critical:before{background:var(--bar-critical)}.vf-guide li.vf-warning:before{background:var(--bar-warning)}
+.vf-guide li.vf-good:before{background:var(--bar-good)}.vf-guide li.vf-info:before{background:var(--s3)}
+.vf-seg{display:flex;justify-content:flex-end;margin:-4px 0 6px}
+.vf-x td.vf-flag{background:color-mix(in srgb, var(--bar-critical) 22%, transparent);font-weight:700}
+.vf-bad{color:var(--crit)}
+.vf-chart{margin:0 auto}
+.vf-fac tr.vf-none td{color:var(--ink-3)}
+.vf-fac td:not(.n),.vf-fac th:not(.n){text-align:left}
+.vf-tag{display:inline-block;margin-left:6px;padding:0 7px;border-radius:9px;background:var(--crit-bg);color:var(--crit);font-size:11.5px;font-family:var(--caps);letter-spacing:.4px}
+@media (max-width:640px){ .vf-pick,.vf-pick label{width:100%} .vf-pick select{max-width:none;width:100%} .vf-base-h b{font-size:32px} .vf-fac .vf-fn{min-width:140px;max-width:160px} .vf-mini{width:40px} }
 .phrh-part{margin:18px 0 0;font-size:22px;padding-bottom:4px;border-bottom:1px solid var(--rule)}
 /* ---------- charts that scroll back through the months ---------- */
 .hscroll{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:var(--gold) transparent;-webkit-overflow-scrolling:touch;padding-bottom:6px}
@@ -582,7 +630,7 @@ function inWindow(m, s, e){
 let STOCK = true, _SM = null, SKIPM = null, SNL = null, SNN = null;
 /* parts of a live build fetched when a page needs them (see the manifest); an archived copy has them all */
 const MAN = D.manifest || null, PART = {};
-const PAGE_PARTS = {overview:["conc"], phrh:["appt","trends"], art:["appt","trends"], trends:["appt","trends"], vl:["vl"], pmtct:["vl"], pbs:["pbs","trends"], methods:["methods"]};
+const PAGE_PARTS = {overview:["conc"], phrh:["appt","trends"], art:["appt","trends"], trends:["appt","trends"], vl:["vl"], pmtct:["vl"], pbs:["pbs","trends"], verif:["verifd"], methods:["methods"]};
 function partsFor(){ const want=[...(PAGE_PARTS[page]||[]), ...(page==="ipi"&&IPID?["trends","methods"]:[])];
   if(!STOCK) for(const k of [SNL,SNN]) if(k) want.push("snap:"+k);
   // an indicator's weekly progress: every saved line-list / NDR copy from just before the period to its end
@@ -1919,6 +1967,246 @@ function txNewCascade(v){
    Fetched only when the button is clicked (a live build keeps it in its own part). */
 let TXC = D.txn_clients || {cols:[], rows:[], dict:{}};
 const txv = (r,c) => { const v=r[3+TXC.cols.indexOf(c)]; return TXC.dict&&TXC.dict[c] ? TXC.dict[c][v] : v; };
+/* ---------- Client verification (CDC re-verification) from the EMR verification module ----------
+   D.verif (v 2): rows = one per client verified on the EMR [facility, sex, age, date, status, services, pims, emr, emr_bio,
+   ndr_bio, base, visit, odk, match] (categories via dict, no IDs); base = last quarter's TX_CURR [facility, sex, age, active,
+   unique]; due / due_m = clients with a pharmacy appointment each week / month [facility, period, due, due and verified, came,
+   came and verified] (came -1 until a later line list shows it); ahead = active clients by week of next appointment
+   [facility, week (-1 overdue), all, not yet verified, in the base]; left = came since the start, not verified; next = due in
+   the next three weeks, not verified ([facility, sex, age, date, EMR print, NDR print, base] with V.side lookups).
+   IDs (verif_ids: rows / left / next) are a client list, fetched for the CSVs only. */
+let VFG = "w";                     // appointment view: w = by week, m = by month
+const VFT = {s:"", f:""};          // the facility table's own state / facility pickers
+const VAGRP = [["<15",[0,1,2,3]],["15–24",[4,5]],["25–34",[6,7]],["35–44",[8,9]],["45–54",[10,11]],["55+",[12,13,14,15]]];
+function vData(){
+  const V=D.verif; if(!V||V.v!==2) return null;
+  const sexI=F.sex?DM.sex.indexOf(F.sex):-1, geo=F.state||F.lga||F.fac, end=P.end<D.meta.as_of?P.end:D.meta.as_of;
+  const okF=i=>i<0?!geo:facPass(i,F), ok=r=>okF(r[0])&&(sexI<0||r[1]===sexI)&&agePass(r[2],F.age);
+  const ci=k=>V.cols.indexOf(k)+3, val=(r,k)=>{ const x=r[ci(k)], d=V.dict[k]; return d?d[x]:x; };
+  return {V, end, okF, val, demo:sexI>=0||!!F.age,
+    rows:V.rows.map((r,j)=>[r,j]).filter(([r])=>ok(r)&&(!r[3]||r[3]<=end)),
+    base:V.base.filter(ok), due:V.due.filter(r=>okF(r[0])), dueM:V.due_m.filter(r=>okF(r[0])), ahead:V.ahead.filter(r=>okF(r[0])),
+    left:V.left.map((r,j)=>[r,j]).filter(([r])=>ok(r)), next:V.next.map((r,j)=>[r,j]).filter(([r])=>ok(r))};
+}
+const vfBox = (nc, ns) => `<div class="vf-chart" style="max-width:${Math.max(380, nc*Math.max(110, ns*48)+40)}px">`;   // few bars: no stretching
+const vfWk = d => new Date(d+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"});
+const vfMo = m => new Date(m+"-01T00:00:00").toLocaleDateString("en-GB",{month:"short",year:"numeric"});
+function vfHeat(p, hi=.25){              // cell shade for a coverage share (hi = full colour)
+  if(p==null||!isFinite(p)) return "";
+  const a=Math.min(1,p/hi); return ` style="background:color-mix(in srgb, var(--bar-good) ${Math.round(8+a*42)}%, transparent)"`;
+}
+function verifPage(){
+  if(!D.verif) return verifOdkPage();
+  if(D.verif.v!==2) return verifOdkPage();
+  const X=vData(), {V,rows,base,due,dueM,ahead,left,next,val,end}=X, N=rows.length;
+  const cnt=(k,arr=rows)=>{ const m=new Map(); for(const [r] of arr){ const v=val(r,k); m.set(v,(m.get(v)||0)+1); } return m; }, g=(m,v)=>m.get(v)||0;
+  const inB=rows.filter(([r])=>String(val(r,"base")).startsWith("In the")).length, inU=rows.filter(([r])=>val(r,"base")==="In the Q4 TX_CURR (unique)").length;
+  const B=base.reduce((s,r)=>s+r[3],0), BU=base.reduce((s,r)=>s+r[4],0), cov=div(inB,B);
+  const blab=V.base_label||"last quarter's TX_CURR";
+  // pace: clients verified per week since the start
+  const t0=dOf(V.start), tE=dOf(end), days=Math.max(1,Math.round((tE-t0)/DAY)+1), perWk=N/days*7;
+  const wkStart=iso(new Date(tE.getTime()-((tE.getDay()+6)%7)*DAY)), thisWk=rows.filter(([r])=>r[3]>=wkStart).length;
+  const last7=rows.filter(([r])=>r[3]>iso(new Date(tE.getTime()-7*DAY))).length;
+  const y=tE.getFullYear(), qEnd=new Date(y, Math.floor(tE.getMonth()/3)*3+3, 0), wkToQ=Math.max(1,(qEnd-tE)/DAY/7);
+  const remain=Math.max(0,B-inB), needWk=remain/wkToQ, perWkB=inB/days*7, wksLeft=perWkB>0?remain/perWkB:null;
+  const early=days<7||inB<100;           // too little to project from
+  const finish=wksLeft!=null&&!early?new Date(tE.getTime()+wksLeft*7*DAY):null;
+  const pctS=v=>v!=null&&v>0&&v<.001?"<0.1%":pct(v,1);
+  // appointments: the week holding the data date
+  const sumP=(arr,np)=>{ const o=Array.from({length:np},()=>({due:0,dv:0,c:0,cv:0,unk:false})); for(const r of arr){ const z=o[r[1]]; if(!z) continue; z.due+=r[2]; z.dv+=r[3]; if(r[4]<0) z.unk=true; else { z.c+=r[4]; z.cv+=r[5]; } } return o; };
+  const W=sumP(due,V.weeks.length), M=sumP(dueM,V.months.length);
+  let cw=V.weeks.findLastIndex(w=>w<=end); if(cw<0) cw=0;
+  const wNow=W[cw]||{due:0,dv:0};
+  // the road ahead: base clients with a pharmacy appointment by each coming week
+  const aw=Array.from({length:28},()=>({n:0,nv:0,b:0})); for(const r of ahead){ const z=aw[r[1]+1]; z.n+=r[2]; z.nv+=r[3]; z.b+=r[4]; }
+  const a0=dOf(V.ahead_from), qW=Math.floor((qEnd-a0)/DAY/7);
+  let cum=0; const reach=aw.slice(1,27).map((z,w)=>({d:iso(new Date(a0.getTime()+w*7*DAY)),v:div(cum+=z.b,B)}));
+  const reachQ=div(aw.slice(1,qW+2).reduce((s,z)=>s+z.b,0),B), overdue=aw[0];
+  // counts
+  const emr=cnt("emr"), pm=cnt("pims"), nb=cnt("ndr_bio"), eb=cnt("emr_bio"), vis=cnt("visit"), bs=cnt("base"), st=cnt("status"), od=cnt("odk"), mt=cnt("match");
+  const svc=new Map(); for(const [r] of rows) for(const s of String(val(r,"services")).split("; ")) svc.set(s,(svc.get(s)||0)+1);
+  const found=N-g(emr,"Not found in EMR"), act=g(emr,"Active"), pimsBad=g(pm,"Duplicate")+g(pm,"Invalid fingerprint");
+  const pimsDone=N-g(pm,"Not checked on PIMS")-g(pm,"Not recorded");
+  // by facility
+  const FX=new Map(), fx=i=>{ if(!FX.has(i)) FX.set(i,{b:0,bu:0,n:0,inb:0,na:0,pb:0,pc:0,due:0,dv:0,l:0,nx:0,last:""}); return FX.get(i); };
+  for(const r of base){ const o=fx(r[0]); o.b+=r[3]; o.bu+=r[4]; }
+  for(const [r] of rows){ const o=fx(r[0]); o.n++; if(String(val(r,"base")).startsWith("In the")) o.inb++; if(val(r,"emr")!=="Active") o.na++;
+    const p=val(r,"pims"); if(p==="Duplicate"||p==="Invalid fingerprint") o.pb++; if(p!=="Not checked on PIMS"&&p!=="Not recorded") o.pc++; if(r[3]>o.last) o.last=r[3]; }
+  for(const r of due) if(r[1]===cw){ const o=fx(r[0]); o.due+=r[2]; o.dv+=r[3]; }
+  for(const [r] of left) fx(r[0]).l++;
+  for(const [r] of next) fx(r[0]).nx++;
+  const facs=[...FX].map(([i,o])=>{ const x=FAC[i]; return {i,o,s:x?x.state:"",lg:x?x.lga:"",f:x?x.facility:"Facility not recognised",c:div(o.inb,o.b)}; });
+  const started=facs.filter(x=>x.o.b>0&&x.o.n>0).length, withBase=facs.filter(x=>x.o.b>0).length;
+  const notStarted=facs.filter(x=>x.o.b>0&&!x.o.n).sort((a,b)=>b.o.b-a.o.b);
+  // by state
+  const SX=new Map(); for(const x of facs){ if(!x.s) continue; const o=SX.get(x.s)||{b:0,inb:0,n:0,due:0,dv:0,pb:0,fac:0,st:0}; o.b+=x.o.b; o.inb+=x.o.inb; o.n+=x.o.n; o.due+=x.o.due; o.dv+=x.o.dv; o.pb+=x.o.pb; if(x.o.b) o.fac++; if(x.o.b&&x.o.n) o.st++; SX.set(x.s,o); }
+  const states=[...SX].sort((a,b)=>a[0].localeCompare(b[0]));
+  // who is reached: coverage by sex and age group
+  const grpOf=a=>{ const k=VAGRP.findIndex(([,ix])=>ix.includes(a)); return k; };
+  const WB=new Map(), WV=new Map(), wk=(s,gi)=>s+"|"+gi;
+  for(const r of base){ const gi=grpOf(r[2]); if(gi<0||r[1]>1) continue; WB.set(wk(r[1],gi),(WB.get(wk(r[1],gi))||0)+r[3]); }
+  for(const [r] of rows){ if(!String(val(r,"base")).startsWith("In the")) continue; const gi=grpOf(r[2]); if(gi<0||r[1]>1) continue; WV.set(wk(r[1],gi),(WV.get(wk(r[1],gi))||0)+1); }
+  const wcov=(s,gi)=>div(WV.get(wk(s,gi))||0,WB.get(wk(s,gi))||0);
+  // ---------- guidance: what the numbers say, in order of what to act on ----------
+  const G=[];
+  if(B) G.push({l:cov>=.9?"good":cov>=.5?"warning":"info",t:`<b>${pctS(cov)}</b> of the ${esc(blab)} (${n(inB)} of ${n(B)}) verified in ${n(days)} day${days>1?"s":""}. ${early?"Too early to project from the pace; ":`At this pace (${n(perWkB)} a week) the base is covered around <b>${fmtDate(iso(finish))}</b>; `}covering it by ${fmtDate(iso(qEnd))} needs about <b>${n(needWk)} a week</b>.`});
+  if(reachQ!=null) G.push({l:"info",t:`Only <b>${pct(reachQ,0)}</b> of the base has a pharmacy appointment on or before ${fmtDate(iso(qEnd))} (multi-month refills), so verification at the visit alone cannot cover everyone this quarter: plan home / community verification or recall for clients on long refills.`});
+  if(wNow.due) G.push({l:div(wNow.dv,wNow.due)>=.9?"good":"warning",t:`Week of ${vfWk(V.weeks[cw])}: <b>${n(wNow.due)}</b> clients have a pharmacy appointment; <b>${n(wNow.dv)}</b> (${pct(div(wNow.dv,wNow.due),0)}) verified so far. Every client who comes in should be verified on the day.`});
+  if(notStarted.length) G.push({l:"critical",t:`<b>${n(notStarted.length)} of ${n(withBase)}</b> facilities have not verified any client yet, holding ${n(notStarted.reduce((s,x)=>s+x.o.b,0))} clients of the base. Largest: ${notStarted.slice(0,4).map(x=>`${esc(x.f)} (${n(x.o.b)})`).join(", ")}.`});
+  if(left.length) G.push({l:"critical",t:`<b>${n(left.length)}</b> clients came to the facility (EMR pickup since ${fmtDate(V.start)}) and were not verified: missed opportunities. List: <i>Came, not verified (CSV)</i>.`});
+  if(next.length) G.push({l:"info",t:`<b>${n(next.length)}</b> active clients have an appointment in the next three weeks and are not verified yet. Share the list with the facilities before the visit: <i>Due soon (CSV)</i>.`});
+  const bad=N-act; if(N&&bad) G.push({l:"warning",t:`<b>${n(bad)}</b> verified client${bad>1?"s are":" is"} not Active on the EMR (${n(g(emr,"Not found in EMR"))} not found in the line list). A client physically seen should be Active: check the record or the ID entered.`});
+  if(pimsBad) G.push({l:"warning",t:`PIMS flagged <b>${n(pimsBad)}</b> verified client${pimsBad>1?"s":""} as duplicate or invalid fingerprint: follow up for recapture or deduplication.`});
+  if(N&&pimsDone<N) G.push({l:"info",t:`<b>${pct(div(pimsDone,N),0)}</b> of verified clients were checked on PIMS (${n(N-pimsDone)} not checked). PIMS at verification is what confirms uniqueness.`});
+  // the least-reached group
+  const gs=[]; for(const s of [0,1]) VAGRP.forEach(([l],gi)=>{ const b=WB.get(wk(s,gi))||0; if(b>=200) gs.push({l:(s?"Men":"Women")+" "+l,c:div(WV.get(wk(s,gi))||0,b),b}); });
+  if(gs.length>2&&inB>=50){ gs.sort((a,b)=>a.c-b.c); G.push({l:"info",t:`Least reached so far: <b>${esc(gs[0].l)}</b> at ${pct(gs[0].c,1)} against ${pct(cov,1)} overall (${n(gs[0].b)} in the base).`}); }
+  if(X.demo) G.push({l:"info",t:"Sex and age filters apply to the verified clients and the base; appointment figures follow the place filters only."});
+  // ---------- hero ----------
+  // the base as one bar: verified so far against where the pace should be today
+  const qDays=Math.max(1,Math.round((qEnd-t0)/DAY)+1), onTrack=Math.min(1,days/qDays), fillW=cov>0?Math.max(.6,cov*100):0;
+  const baseBar=`<div class="vf-base">
+      <div class="vf-base-h"><div><b>${pctS(cov)}</b><span>of the base verified</span></div><p>${n(inB)} of ${n(B)} clients in the ${esc(blab)}${F.fac?" at "+esc(F.fac):F.state?" in "+esc(F.state):""} · unique: ${n(inU)} of ${n(BU)}</p></div>
+      <div class="vf-track" role="img" aria-label="${pctS(cov)} of the base verified; on track would be ${pct(onTrack,0)} by today">
+        <div class="vf-fill" style="width:${fillW}%"></div>
+        ${[.25,.5,.75].map(t=>`<i class="vf-tick" style="left:${t*100}%"></i>`).join("")}
+        <div class="vf-mark" style="left:${onTrack*100}%"><span${onTrack<.12?' style="transform:translateX(-8px)"':onTrack>.88?' style="transform:translateX(-100%)"':""}>On track by today: ${pct(onTrack,0)}</span></div>
+      </div>
+      <div class="vf-scale"><span>0</span><span>25%</span><span>50%</span><span>75%</span><span>100% = ${n(B)}</span></div>
+      <div class="vf-key"><span><i class="k-v"></i>Verified: ${n(inB)}</span><span><i class="k-r"></i>Still to verify: ${n(Math.max(0,B-inB))}</span><span><i class="k-m"></i>Where we should be today to finish by ${vfWk(iso(qEnd))}</span></div>
+    </div>`;
+  const hero=`<section class="pg-hero vf-hero"><h2>Client verification</h2>
+    <p class="pv-sub">CDC re-verification · clients verified on the EMR module, measured against the ${esc(blab)} · ${esc(fmtDate(V.start))} to ${esc(fmtDate(end))}</p>
+    ${baseBar}
+    <div class="pv-big">
+      <div><b>${n(N)}</b><span>clients verified</span><small>${n(V.records)} records${V.repeats?` · ${n(V.repeats)} repeats`:""} · ${n(started)} of ${n(withBase)} facilities started</small></div>
+      <div><b>${n(thisWk)}</b><span>this week</span><small>${n(last7)} in the last 7 days · ${n(perWk)} a week on average</small></div>
+      <div><b>${n(needWk)}</b><span>a week to cover the base by ${vfWk(iso(qEnd))}</span><small>${finish?`at today's pace: ${fmtDate(iso(finish))}`:"too early to project the pace"}</small></div>
+      <div><b>${pct(div(wNow.dv,wNow.due),0)}</b><span>of this week's appointments verified</span><small>${n(wNow.dv)} of ${n(wNow.due)} due · week of ${vfWk(V.weeks[cw]||end)}</small></div>
+      <div><b>${n(left.length)}</b><span>came, not verified</span><small>EMR pickup since ${vfWk(V.start)} · line list of ${vfWk(V.linelist_as_of)}</small></div>
+    </div></section>`;
+  const guide=`<section class="c3d">${secH("What the numbers say","Read from the figures below; the most urgent first")}<ul class="vf-guide">${G.map(x=>`<li class="vf-${x.l}">${x.t}</li>`).join("")}</ul></section>`;
+  const panel=(t,note,body,cls="")=>`<section class="c3d${cls}">${secH(t,note)}${body}</section>`;
+  // ---------- pace and the road ahead ----------
+  const wkC=new Map(); for(const [r] of rows){ if(!r[3]) continue; const t=dOf(r[3]), m=iso(new Date(t.getTime()-((t.getDay()+6)%7)*DAY)); wkC.set(m,(wkC.get(m)||0)+1); }
+  const wks=[]; for(let t=dOf(V.weeks[0]||V.start); iso(t)<=end; t=new Date(t.getTime()+7*DAY)) wks.push(iso(t));
+  let cv=0; const cumV=wks.map(w=>div(cv+=rows.filter(([r])=>r[3]>=w&&r[3]<iso(new Date(dOf(w).getTime()+7*DAY))&&String(val(r,"base")).startsWith("In the")).length,B));
+  const pace=panel("Pace","Clients verified each week, and the share of the base covered to date",
+    wks.length?vfBox(wks.length,2)+groupBars(wks.map(vfWk),[{l:"Verified that week",c:"var(--s1)",v:wks.map(w=>wkC.get(w)||0)}],{H:170,lines:[{l:"Base covered to date",c:"var(--s2)",v:cumV}]})+"</div>":`<div class="empty">No verification yet.</div>`);
+  // when do base clients next come in? next pharmacy appointment by month
+  const RM=new Map(), qm=iso(qEnd).slice(0,7); aw.slice(1).forEach((z,w)=>{ const m=iso(new Date(a0.getTime()+w*7*DAY)).slice(0,7); RM.set(m,(RM.get(m)||0)+z.b); });
+  const rmK=[...RM.keys()].sort(), inQ=rmK.filter(m=>m<=qm).reduce((s,m)=>s+RM.get(m),0), later=rmK.filter(m=>m>qm).reduce((s,m)=>s+RM.get(m),0);
+  const noDate=Math.max(0,B-overdue.b-inQ-later);
+  const rItems=[{l:"Appointment already past",v:overdue.b,c:"var(--bar-critical)"}]
+    .concat(rmK.map((m,k)=>({l:vfMo(m)+(k===rmK.length-1?" or later":""),v:RM.get(m),c:m<=qm?"var(--bar-good)":"var(--bar-warning)"})))
+    .concat(noDate?[{l:"No appointment date",v:noDate,c:"var(--bar-none)"}]:[]).filter(x=>x.v);
+  const rMax=Math.max(1,...rItems.map(x=>x.v));
+  const road=panel("When base clients next come in",`Next pharmacy appointment of each client in the ${esc(blab)} (EMR line list of ${fmtDate(V.linelist_as_of)})`,
+    `<div class="pv-chips"><span><b>${n(inQ)}</b>(${pct(div(inQ,B),0)}) due at the clinic by ${vfWk(iso(qEnd))}: verify at the visit</span><span><b>${n(later+overdue.b+noDate)}</b>(${pct(div(later+overdue.b+noDate,B),0)}) not due before then: home visit or recall</span></div>`
+    +hbars(rItems.map(x=>({...x,txt:`<b>${n(x.v)}</b> · ${pct(div(x.v,B),0)}`})),{max:rMax})
+    +`<p class="drillnote"><span class="vf-sw" style="background:var(--bar-good)"></span>due this quarter &nbsp; <span class="vf-sw" style="background:var(--bar-warning)"></span>due after ${vfWk(iso(qEnd))} (multi-month refills) &nbsp; <span class="vf-sw" style="background:var(--bar-critical)"></span>missed or not updated: call them in</p>`);
+  // ---------- appointments: due, came, verified ----------
+  const PER=VFG==="m"?V.months.map((m,k)=>({l:vfMo(m),z:M[k]})):V.weeks.map((w,k)=>({l:"Week of "+vfWk(w)+(k===cw?" (this week)":w>end?" (ahead)":""),s:vfWk(w),z:W[k]}));
+  const tog=`<div class="vf-seg"><span class="seg"><button aria-pressed="${VFG==="w"}" data-vfg="w">By week</button><button aria-pressed="${VFG==="m"}" data-vfg="m">By month</button></span></div>`;
+  const appt=panel("Verification at the clinic visit",`Clients with a pharmacy appointment in each ${VFG==="m"?"month":"week"} (line list saved just before it), how many came (EMR pickup) and how many were verified`,
+    tog+(PER.some(p=>p.z.due)?vfBox(PER.length,3)+groupBars(PER.map(p=>p.s||p.l),[{l:"Due",c:"var(--bar-none)",v:PER.map(p=>p.z.due)},{l:"Came",c:"var(--s3)",v:PER.map(p=>p.z.unk?0:p.z.c)},{l:"Verified",c:"var(--s1)",v:PER.map(p=>p.z.dv)}],
+      {H:170,lines:[{l:"Verified of due",c:"var(--s2)",v:PER.map(p=>div(p.z.dv,p.z.due))}]})+"</div>":"")
+    +`<div class="tw"><table><thead><tr><th>${VFG==="m"?"Month":"Week"}</th><th class="n">Due</th><th class="n">Came</th><th class="n">Verified</th><th class="n">Verified of due</th><th class="n">Verified of those who came</th></tr></thead><tbody>
+     ${PER.map(p=>`<tr><td>${esc(p.l)}</td><td class="n">${n(p.z.due)}</td><td class="n">${p.z.unk?`<small>next line list</small>`:n(p.z.c)}</td><td class="n">${n(p.z.dv)}</td><td class="n"><b>${pct(div(p.z.dv,p.z.due),0)}</b></td><td class="n">${p.z.unk?"—":pct(div(p.z.cv,p.z.c),0)}</td></tr>`).join("")}</tbody></table></div>
+     <p class="drillnote">Came = an EMR pickup from ${V.window} days before the period to the next line list; shown once a line list after the period is loaded. "Verified of those who came" is the clearest measure of the facility process: every client who comes should be verified.</p>`);
+  // ---------- states ----------
+  const stp=panel("By state","Coverage of the base, facilities started and this week's appointments",
+    `<div class="pv-rings">${states.map(([s,o])=>pvRing(div(o.inb,o.b),s,`${n(o.inb)} of ${n(o.b)} · ${n(o.st)}/${n(o.fac)} facilities`,"var(--s1)")).join("")}</div>
+     <div class="tw"><table><thead><tr><th>State</th><th class="n">Base</th><th class="n">Verified</th><th class="n">Coverage</th><th class="n">Facilities started</th><th class="n">Due this week</th><th class="n">Verified of due</th><th class="n">PIMS dup. / invalid</th></tr></thead><tbody>
+     ${states.map(([s,o])=>`<tr><td>${esc(s)}</td><td class="n">${n(o.b)}</td><td class="n">${n(o.n)}</td><td class="n"${vfHeat(div(o.inb,o.b))}><b>${pct(div(o.inb,o.b),1)}</b></td><td class="n">${n(o.st)} of ${n(o.fac)}</td><td class="n">${n(o.due)}</td><td class="n">${pct(div(o.dv,o.due),0)}</td><td class="n">${n(o.pb)}</td></tr>`).join("")}
+     <tr class="total"><td>All</td><td class="n">${n(B)}</td><td class="n">${n(N)}</td><td class="n"><b>${pct(cov,1)}</b></td><td class="n">${n(started)} of ${n(withBase)}</td><td class="n">${n(wNow.due)}</td><td class="n">${pct(div(wNow.dv,wNow.due),0)}</td><td class="n">${n(pimsBad)}</td></tr></tbody></table></div>`);
+  // ---------- who ----------
+  const who=panel("Who is being reached","Share of the base verified, by sex and age (age today on the EMR)",
+    vfBox(VAGRP.length,2)+groupBars(VAGRP.map(([l])=>l),[{l:"Women",c:"var(--s1)",v:VAGRP.map((_,gi)=>wcov(0,gi)||0)},{l:"Men",c:"var(--s3)",v:VAGRP.map((_,gi)=>wcov(1,gi)||0)}],{H:170,fmt:v=>pct(v,1)})+"</div>"
+    +`<p class="drillnote">Equal bars mean verification reaches every group in proportion. A short bar is a group to target: men and young adults often come less often or send someone for refills.</p>`);
+  // ---------- quality ----------
+  const col={"Active":"var(--bar-good)","Valid print":"var(--bar-good)","Enrolled":"var(--bar-good)","Unique":"var(--bar-good)","Verified":"var(--bar-good)","In the Q4 TX_CURR (unique)":"var(--bar-good)",
+    "In the Q4 TX_CURR":"var(--bar-exceeds)","Not in the Q4 TX_CURR":"var(--bar-warning)","Also on ODK":"var(--bar-good)",
+    "Not found in EMR":"var(--bar-critical)","Duplicate":"var(--bar-critical)","Invalid fingerprint":"var(--bar-critical)","Invalid print":"var(--bar-critical)"};
+  const bars=(m,tot,order=[])=>hbars([...m].filter(([k])=>k!=="").sort((a,b)=>(order.indexOf(a[0])+1||99)-(order.indexOf(b[0])+1||99)||b[1]-a[1])
+      .map(([k,v])=>({l:k,v,c:col[k]||(/^(Not|No )|Dead|IIT|Discontinued|Transferred|Could not|Duplicate record|After/.test(k)?"var(--bar-warning)":"var(--s1)"),txt:`<b>${n(v)}</b> · ${pct(div(v,tot),0)}`})),{max:tot});
+  const nOrd=[...nb.keys()].filter(k=>k).sort((a,b)=>a==="Enrolled"?-1:b==="Enrolled"?1:nb.get(b)-nb.get(a)), pOrd=["Unique","Duplicate","Invalid fingerprint","Not checked on PIMS","Not recorded"];
+  const xt=new Map(); for(const [r] of rows){ const k=val(r,"pims")+"|"+val(r,"ndr_bio"); xt.set(k,(xt.get(k)||0)+1); }
+  const bio=panel("Biometrics on the day","PIMS outcome at verification against the client's NDR print status and the EMR print",
+    `<div class="tw"><table class="vf-x"><thead><tr><th>PIMS at verification</th><th class="n">Clients</th>${nOrd.map(k=>`<th class="n">NDR: ${esc(k)}</th>`).join("")}</tr></thead><tbody>
+     ${pOrd.filter(p=>g(pm,p)).map(p=>`<tr><td>${esc(p)}</td><td class="n"><b>${n(g(pm,p))}</b></td>${nOrd.map(k=>{ const v=xt.get(p+"|"+k)||0, bad=v&&((p==="Unique"&&k!=="Enrolled")||((p==="Duplicate"||p==="Invalid fingerprint")&&k==="Enrolled")); return `<td class="n${bad?" vf-flag":""}">${n(v)}</td>`; }).join("")}</tr>`).join("")}
+     </tbody></table></div><div class="grid g2" style="margin-top:8px"><div><h3 class="minih">EMR print</h3>${bars(eb,found,["Valid print","Invalid print","No print"])}</div><div><h3 class="minih">Checked on PIMS</h3>${bars(pm,N,pOrd)}</div></div>
+     <p class="drillnote">Shaded cells: the systems disagree (PIMS unique but not enrolled on the NDR, or PIMS duplicate / invalid but enrolled). ${(V.side?.ndr||[]).includes("NDR not joined")||g(nb,"NDR not joined")?"NDR print status is joined in the full update.":""}</p>`);
+  const integ=panel("Record checks","What the EMR shows for each verified client",
+    `<h3 class="minih">ART status on the EMR</h3>${bars(emr,N,["Active","IIT / LTFU","Transferred out","Discontinued","Dead","No status","Not found in EMR"])}
+     <h3 class="minih">In the ${esc(blab)}</h3>${bars(bs,found,["In the Q4 TX_CURR (unique)","In the Q4 TX_CURR","Not in the Q4 TX_CURR"])}
+     <h3 class="minih">Visit on the EMR (pickup within ${V.window} days)</h3>${bars(vis,found)}
+     <p class="drillnote">"Not in the Q4 TX_CURR": new on treatment or transferred in since the quarter end, or an ID that does not match. "After the latest line list": verified after the EMR line list date; checked at the next update.</p>`);
+  const svcp=panel("On the day","Verification outcome and services given",
+    `<h3 class="minih">Outcome</h3>${bars(st,N)}<h3 class="minih">Services</h3>${bars(svc,N)}
+     <h3 class="minih">Matched to the EMR line list by</h3>${bars(mt,N,["DATIM code + PepID","Facility name + PepID","PepID within the state","Not found in EMR"])}
+     ${V.has_datim?"":`<p class="drillnote">The module table has no DATIM code yet (being added): clients are matched on facility name + PepID.</p>`}`);
+  const odk=panel("ODK form vs the EMR module",V.odk_file?`ODK export ${esc(V.odk_file)}`:"Waiting for the ODK export",
+    V.odk_file?`<div class="pv-chips"><span><b>${n(g(od,"Also on ODK"))}</b>on both</span><span><b>${n(g(od,"Not on ODK"))}</b>EMR module only</span><span><b>${n(V.odk_only)}</b>ODK only</span></div>`
+      :`<div class="empty">Once the Kobo export of <i>Client Physical Verification – ECEWS</i> is saved in the inbox (<code>odk_verification_&lt;date&gt;.xlsx</code>), each client is checked on both: verified on ODK but not the EMR, and the other way round.</div>`);
+  // ---------- facilities ----------
+  const sortF=facs.filter(x=>x.o.b||x.o.n).sort((a,b)=>a.s.localeCompare(b.s)||(a.c??-1)-(b.c??-1)||b.o.b-a.o.b);
+  const days_=d=>d?Math.round((tE-dOf(d))/DAY):null;
+  const fRow=({o,lg,f,c})=>{ const dd=days_(o.last), ns=!o.n&&o.b, cw_=c==null?0:Math.min(100,Math.max(c>0?3:0,c*100));
+    return `<tr${ns?' class="vf-none"':""}><td class="vf-fn"><b>${esc(f)}</b><small>${esc(String(lg).replace(/^[a-z]{2} /,""))}${ns?' <span class="vf-tag">not started</span>':""}</small></td>
+      <td class="n">${n(o.b)}</td><td class="n">${n(o.n)}</td>
+      <td class="vf-cov"><span class="vf-mini"><span style="width:${cw_}%"></span></span><b>${c==null?"—":pctS(c)}</b></td>
+      <td class="n">${n(o.due)}</td><td class="n">${o.due?pct(div(o.dv,o.due),0):"—"}</td>
+      <td class="n">${n(o.nx)}</td><td class="n">${o.l?`<b class="vf-bad">${n(o.l)}</b>`:"0"}</td>
+      <td class="n">${o.na?`<b class="vf-bad">${n(o.na)}</b>`:"0"}</td><td class="n">${o.pb?`<b class="vf-bad">${n(o.pb)}</b>`:"0"}</td>
+      <td class="n">${o.last?`${vfWk(o.last)}${dd>7?` <small class="vf-bad">${dd} d ago</small>`:""}`:"—"}</td></tr>`; };
+  const tStates=[...new Set(sortF.map(x=>x.s).filter(Boolean))].sort();
+  if(VFT.s&&!tStates.includes(VFT.s)){ VFT.s=""; VFT.f=""; }
+  const tFacs=sortF.filter(x=>!VFT.s||x.s===VFT.s).map(x=>x.f).sort((a,b)=>a.localeCompare(b));
+  if(VFT.f&&!tFacs.includes(VFT.f)) VFT.f="";
+  const showF=sortF.filter(x=>(!VFT.s||x.s===VFT.s)&&(!VFT.f||x.f===VFT.f));
+  const tPick=`<div class="vf-pick"><label>State<select id="vft-state"><option value="">All states</option>${tStates.map(s=>`<option value="${esc(s)}"${VFT.s===s?" selected":""}>${esc(s)}</option>`).join("")}</select></label>
+    <label>Facility<select id="vft-fac"><option value="">All facilities${VFT.s?" in "+esc(VFT.s):""}</option>${tFacs.map(f=>`<option value="${esc(f)}"${VFT.f===f?" selected":""}>${esc(f)}</option>`).join("")}</select></label>
+    <span class="vf-cnt">${n(showF.length)} of ${n(sortF.length)} facilities</span></div>`;
+  const fByS=new Map(); for(const x of showF){ if(!fByS.has(x.s)) fByS.set(x.s,[]); fByS.get(x.s).push(x); }
+  const fac=panel("By facility",`Where each facility stands · ${n(sortF.length)} facilities, lowest coverage first within each state`,
+    `<ul class="vf-read"><li><b>Base</b> clients of the facility in the ${esc(blab)}; <b>Verified</b> how many of them are done; <b>Coverage</b> verified ÷ base.</li>
+      <li><b>This week</b>: clients with a pharmacy appointment this week, and the share of them verified.</li>
+      <li><b>Due in 3 weeks</b>: appointments coming up, not yet verified (send the <i>Due soon</i> list). <b>Missed</b>: came for a pickup but not verified.</li>
+      <li><b>To check</b>: verified clients not Active / not found on the EMR, and PIMS duplicate or invalid print.</li></ul>
+    ${tPick}<div class="tw vf-fac"><table><thead><tr><th class="vf-fn" rowspan="2">Facility</th><th class="n" rowspan="2">Base</th><th class="n" rowspan="2">Verified</th><th rowspan="2">Coverage</th><th class="vf-grp" colspan="2">This week</th><th class="vf-grp" colspan="2">Follow up</th><th class="vf-grp" colspan="2">To check</th><th class="n" rowspan="2">Last verified</th></tr>
+      <tr><th class="n">Due</th><th class="n">% verified</th><th class="n">Due in 3 weeks</th><th class="n">Missed</th><th class="n">Not active</th><th class="n">PIMS dup.</th></tr></thead><tbody>
+     ${[...fByS].map(([s,L])=>{ const sb=L.reduce((a,x)=>a+x.o.b,0), si=L.reduce((a,x)=>a+x.o.inb,0), sn=L.filter(x=>x.o.b&&!x.o.n).length;
+        return `<tr class="vf-st"><td class="vf-fn">${esc(s||"Other")}</td><td colspan="10">${n(L.length)} facilities · ${n(si)} of ${n(sb)} verified (${pctS(div(si,sb))}) · ${n(sn)} not started</td></tr>`+L.map(fRow).join(""); }).join("")}
+     </tbody></table></div>`);
+  const dl=!(D.meta.archived||D.meta.shared)?`<div class="dimbar" style="margin:10px 0 4px"><span class="drillnote" style="margin:0">Client lists for the facilities (IDs only, this view's filters).</span>
+     <button class="reset" data-vcsv="v" style="margin-left:auto">Verified clients (CSV)</button><button class="reset" data-vcsv="n">Due soon, not verified (CSV)</button><button class="reset" data-vcsv="l">Came, not verified (CSV)</button></div>`:"";
+  const src=`<p class="drillnote">Source: ${esc(V.source)}, refreshed every two hours, read at the last dashboard update · latest verification ${esc(fmtDate(V.latest||end))} · EMR line list of ${esc(fmtDate(V.linelist_as_of))} · base = Active on the quarter-end line list (unique = counted in TX_CURR_Unique)${V.unmatched?.length?` · not found in the EMR: ${esc(V.unmatched.slice(0,5).map(u=>u.join(" / ")).join("; "))}`:""}</p>`;
+  return hero+src+guide+dl+`<div class="grid g2">${pace}${road}</div>`+appt+stp+`<div class="grid g2">${who}${svcp}</div><div class="grid g2">${bio}${integ}</div>`+fac+odk;
+}
+async function vCsv(btn){
+  if(MAN && MAN.parts.verif && PART.verif!=="ready"){ btn.disabled=true; const t=btn.textContent; btn.textContent="Preparing…";
+    try{ const x=await (await fetch(MAN.base+MAN.parts.verif)).json(); usePart("verif",x); PART.verif="ready"; }catch(e){ btn.textContent=t; btn.disabled=false; alert("Could not load the client list. Refresh the page and try again."); return; }
+    btn.textContent=t; btn.disabled=false; }
+  const X=vData(); if(!X) return;
+  if(!(VI.rows||[]).length&&!(VI.next||[]).length){ alert(D.meta.archived||D.meta.shared?"Client lists are not included in this copy of the dashboard.":"No verification client list in this build."); return; }
+  const {V,rows,left,next,val}=X, q=s=>`"${String(s??"").replaceAll('"','""')}"`, fc=i=>i<0?{state:"",lga:"",facility:""}:FAC[i], k=btn.dataset.vcsv;
+  let head, lines;
+  if(k==="v"){
+    head=["State","LGA","Facility","PepID","Hospital number","DATIM code","Sex","Age band","Verification date","Outcome","Services","PIMS","EMR status","EMR print","NDR print status","In the base","EMR pickup","On ODK","Matched by","To check"];
+    lines=rows.map(([r,j])=>{ const f=fc(r[0]), id=VI.rows[j]||[], chk=[], s=val(r,"emr");
+      if(s==="Not found in EMR") chk.push("not found in the EMR line list"); else { if(s!=="Active") chk.push("not active on the EMR"); if(val(r,"emr_bio")!=="Valid print") chk.push("no valid print on the EMR");
+        if(!["Enrolled","NDR not joined"].includes(val(r,"ndr_bio"))) chk.push("not enrolled on the NDR"); if(String(val(r,"visit")).startsWith("No pickup")) chk.push("EMR does not show the visit"); }
+      const p=val(r,"pims"); if(p==="Duplicate"||p==="Invalid fingerprint") chk.push("PIMS "+p.toLowerCase()); if(p==="Not checked on PIMS"||p==="Not recorded") chk.push("not checked on PIMS");
+      return [f.state,f.lga,f.facility,id[0],id[1],id[2],DM.sex[r[1]],AGE[r[2]],r[3],val(r,"status"),val(r,"services"),p,s,val(r,"emr_bio"),val(r,"ndr_bio"),val(r,"base"),val(r,"visit"),val(r,"odk"),val(r,"match"),chk.join("; ")].map(q).join(","); });
+  } else {
+    const L=k==="l"?left:next, ids=k==="l"?(VI.left||[]):(VI.next||[]);
+    head=["State","LGA","Facility","DATIM code","PepID","Hospital number","Sex","Age band",k==="l"?"Last pickup (EMR)":"Next appointment (EMR)","EMR print","NDR print status","In the base"];
+    lines=L.map(([r,j])=>{ const f=fc(r[0]), id=ids[j]||[]; return [f.state,f.lga,f.facility,id[2],id[0],id[1],DM.sex[r[1]],AGE[r[2]],r[3],V.side.bio[r[4]],V.side.ndr[r[5]],V.side.base[r[6]]].map(q).join(","); });
+  }
+  const el=document.createElement("a"); el.href=URL.createObjectURL(new Blob(["﻿"+[head.map(q).join(",")].concat(lines).join("\r\n")],{type:"text/csv"}));
+  el.download=`verification_${{v:"verified",l:"came_not_verified",n:"due_soon"}[k]}_${(F.fac||F.lga||F.state||"SPEED").replace(/[^\w-]+/g,"_")}.csv`; el.click(); URL.revokeObjectURL(el.href); }
+
 /* ---------- Client physical verification (CDC re-verification): ODK submissions vs the EMR ----------
    D.verif: one row per verified client [facility, sex, age, seen, seen_where, services, pims, emr, emr_bio, ndr_bio, visit,
    emr_verified, repeat] (categories via dict, no IDs) and the EMR clients seen since the exercise started that are not on ODK
@@ -1934,7 +2222,7 @@ function verifRows(){
   const left=(V.left||[]).map((r,j)=>[r,j]).filter(([r])=>ok(r)&&lval(r,"last_pickup")<=b);
   return {V, rows, left, val, lval};
 }
-function verifPage(){
+function verifOdkPage(){
   const X=verifRows();
   if(!X) return `<section class="c3d">${secH("Client physical verification","ODK submissions compared with the EMR")}
     <div class="empty"><b>No ODK export yet.</b> Download the submissions of <i>Client Physical Verification – ECEWS</i> from KoboToolbox
@@ -4154,6 +4442,8 @@ document.addEventListener("change", e=>{
   if(id==="f-state"){F.state=e.target.value;F.lga="";F.fac="";} else if(id==="f-lga"){F.lga=e.target.value;F.fac="";
     if(F.lga&&!F.state) F.state=FAC.find(f=>f.lga===F.lga).state;}
   else if(id==="f-fac"){F.fac=e.target.value; if(F.fac){const x=FAC.find(f=>f.facility===F.fac); F.state=x.state; F.lga=x.lga;}}
+  else if(id==="vft-state"){ VFT.s=e.target.value; VFT.f=""; }
+  else if(id==="vft-fac") VFT.f=e.target.value;
   else if(id==="f-age") F.age=e.target.value;
   else if(e.target.dataset.pdimsel){ const st=PIVOT[e.target.dataset.pdimsel]; st.dim=e.target.value; st.sort=null; }
   else if(e.target.dataset.pscope==="state"){ F.state=e.target.value; F.lga=""; F.fac=""; }
@@ -4176,6 +4466,8 @@ document.addEventListener("click", e=>{
   const pcsvB=e.target.closest("[data-pcsv]"); if(pcsvB){ pivotCsv(pcsvB.dataset.pcsv); return; }
   const txcB=e.target.closest("[data-txncsv]"); if(txcB){ txnCsv(txcB); return; }
   const vfB=e.target.closest("[data-verifcsv]"); if(vfB){ verifCsv(vfB); return; }
+  const vcB=e.target.closest("[data-vcsv]"); if(vcB){ vCsv(vcB); return; }
+  const vgB=e.target.closest("[data-vfg]"); if(vgB){ VFG=vgB.dataset.vfg; render(); return; }
   const bk=e.target.closest("[data-back]"); if(bk){const b=bk.dataset.back;
     if(b==="all") Object.assign(F,{state:"",lga:"",fac:""}); else if(b==="state") Object.assign(F,{lga:"",fac:""}); else F.fac=""; render(); return;}
   const d=e.target.closest("[data-drill]"); if(d){const lv=d.dataset.drill, val=d.dataset.val;

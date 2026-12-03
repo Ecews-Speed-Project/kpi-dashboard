@@ -269,3 +269,266 @@ def encode(clients: pd.DataFrame, left: pd.DataFrame, summary: dict, master: pd.
     ids = {"cols": ["client_id", "art_no", "emr_facility"], "rows": [[t(r["client_id"]), t(r["art_no"]), t(r.get("emr_facility"))] for r in vdf.to_dict("records")] if len(vr) else [],
            "left_cols": ["art_no", "hosp_no", "datim"], "left": [[t(r["art_no"]), t(r["hosp_no"]), t(r["datim"])] for r in ldf.to_dict("records")] if len(lr) else []}
     return figures, ids
+
+
+# ---------------------------------------------------------------------------------------------------------
+# The EMR verification module (CDR public.client_verification, refreshed every two hours from the EMR):
+# one row per client verified on the EMR. This is the programme's record of the exercise; the ODK export,
+# when there is one, is compared with it. The base is last quarter's TX_CURR (quarter-end line list, the
+# figure reported) and the appointment schedule gives the clients expected each week / month.
+# ---------------------------------------------------------------------------------------------------------
+MOD_COLS = ["date", "status", "services", "pims", "emr", "emr_bio", "ndr_bio", "base", "visit", "odk", "match"]
+DUE_KEYS = ("due", "due_v", "came", "came_v")
+
+
+def _col(df: pd.DataFrame, *names) -> str | None:
+    low = {str(c).lower().replace("_", ""): c for c in df.columns}
+    for n in names:
+        c = low.get(n.lower().replace("_", ""))
+        if c is not None:
+            return c
+    return None
+
+
+def _ckey(datim: pd.Series, cid: pd.Series) -> pd.Series:
+    return _key(datim) + "|" + _key(cid)
+
+
+def _active(df: pd.DataFrame, lc: dict) -> pd.Series:
+    return df[lc["status"]].astype(str).str.strip().str.lower().eq("active") if lc.get("status") in df else pd.Series(True, index=df.index)
+
+
+def _bio(df: pd.DataFrame, lc: dict) -> pd.Series:
+    vb = df[lc["valid_bio"]].astype(str).str.strip().str.lower() if lc.get("valid_bio") in df else pd.Series("", index=df.index)
+    return vb.map(lambda v: "Valid print" if v == "yes" else "Invalid print" if v == "no" else "No print")
+
+
+def match_module(mod: pd.DataFrame, ll: pd.DataFrame, lc: dict) -> tuple[pd.Series, pd.Series]:
+    """(EMR row per module client, -1 when not found; how it was matched). DATIM code + PepID when the
+    table has the DATIM code, else facility name (aliases, case and punctuation ignored) + PepID, else a
+    PepID found once in the client's state."""
+    from .engine import _fkey
+    pid = _key(mod[_col(mod, "pepId", "pep_id", "client_id")].astype(str))
+    out, how = pd.Series(-1, index=mod.index), pd.Series("Not found in EMR", index=mod.index)
+    pos = pd.Series(range(len(ll)), index=ll.index)
+    lid = _key(ll[lc["art_no"]])
+    dcol = _col(mod, "datimCode", "datim_code", "datim", "facilityDatim")
+    steps = []
+    if dcol is not None and lc.get("datim") in ll:
+        steps.append(("DATIM code + PepID", _key(mod[dcol].astype(str)), _key(ll[lc["datim"]])))
+    fcol = _col(mod, "facilityName", "facility_name", "facility")
+    if fcol is not None:
+        steps.append(("Facility name + PepID", _fkey(mod[fcol].astype(str)), _fkey(ll[lc["facility"]].astype(str))))
+    scol = _col(mod, "state")
+    if scol is not None:
+        st = lambda s: s.astype(str).str.strip().str.upper().str.replace(r"\s*STATE$", "", regex=True)
+        steps.append(("PepID within the state", st(mod[scol]), st(ll[lc["state"]])))
+    for label, mk, lk in steps:
+        ok = lid.ne("") & lk.ne("")
+        g = pos[ok].groupby([lk[ok], lid[ok]]).agg(lambda x: x.iloc[0] if len(x) == 1 else -1)
+        todo = out.eq(-1) & pid.ne("")
+        if not todo.any():
+            break
+        hit = pd.Series([int(g.get((a, b), -1)) for a, b in zip(mk[todo], pid[todo])], index=todo[todo].index, dtype=int)
+        out.loc[hit.index] = hit
+        how.loc[hit[hit.ge(0)].index] = label
+    return out, how
+
+
+def _fac_idx(names: pd.Series, master: pd.DataFrame) -> pd.Series:
+    """Index of each facility in the dashboard's facility order (-1 when not in the master list)."""
+    from .engine import facility_order, facility_key, _fkey
+    # one entry per site, as in the dashboard's facility list (engine dedupes the same way before encoding the cube)
+    master = master.assign(_k=master["facility"].map(facility_key)).drop_duplicates("_k").drop(columns="_k")
+    order = facility_order(master)
+    idx = {f: i for i, f in enumerate(order["facility"])}
+    m = master.assign(fkey=master["facility"].map(facility_key)).drop_duplicates("fkey").set_index("fkey")["facility"]
+    return _fkey(names.astype(str)).map(m).map(idx).fillna(-1).astype(int)
+
+
+def _sex_age(df: pd.DataFrame, lc: dict) -> tuple[pd.Series, pd.Series]:
+    from .measures import AGE_BANDS, UNKNOWN_AGE, age_bands
+    sx = df[lc["sex"]].astype(str).str.strip().str[:1].str.upper().map({"F": 0, "M": 1}).fillna(2).astype(int) if lc.get("sex") in df else pd.Series(2, index=df.index)
+    bands = AGE_BANDS + [UNKNOWN_AGE]
+    ag = age_bands(df[lc["age"]]).fillna(UNKNOWN_AGE).map({a: i for i, a in enumerate(bands)}).fillna(len(AGE_BANDS)).astype(int) if lc.get("age") in df else pd.Series(len(AGE_BANDS), index=df.index)
+    return sx, ag
+
+
+def module_view(mod: pd.DataFrame, ll: pd.DataFrame, lc: dict, master: pd.DataFrame, as_of: dt.date,
+                base: pd.DataFrame | None = None, base_label: str = "", snaps: list | None = None,
+                odk: pd.DataFrame | None = None, start: str = "", window: int = 7) -> tuple[dict, dict]:
+    """(figures, client list) for the Verification page from the EMR module table.
+
+    figures (no IDs): rows = one per verified client [facility, sex, age, MOD_COLS...]; base = last quarter's
+    TX_CURR by facility, sex and age [facility, sex, age, active, unique]; due / due_m = clients with a
+    pharmacy appointment each week / month from the line list saved before it [facility, period, due, due and
+    verified, came (pickup; -1 until a later line list shows it), came and verified]; ahead = active clients
+    of the latest line list by week of their next appointment [facility, week, all, not yet verified];
+    left = active clients with a pickup since the exercise started and no verification; next = active
+    clients with an appointment in the next three weeks not yet verified."""
+    from .measures import _datetimes
+    if "period" in ll and ll["period"].nunique() > 1:
+        ll = ll[ll["period"].astype(str) == ll["period"].astype(str).max()]
+    ll = ll.reset_index(drop=True)
+    ll_date = pd.to_datetime(str(ll["period"].astype(str).max())[:10]).date() if "period" in ll and len(ll) else as_of
+    mod = mod.copy().reset_index(drop=True)
+    dcol = _col(mod, "verificationDate", "verification_date", "date")
+    mod["_d"] = _datetimes(mod[dcol].astype(str).str[:10]) if dcol else pd.NaT
+    i, how = match_module(mod, ll, lc)
+    found = i.ge(0)
+    # a client verified more than once: the latest verification
+    lkey = _ckey(ll[lc["datim"]], ll[lc["art_no"]]) if lc.get("datim") in ll else _key(ll[lc["art_no"]])
+    mkey = pd.Series([lkey.iloc[j] if j >= 0 else f"?{k}" for j, k in zip(i, range(len(i)))], index=mod.index)
+    mod = mod.assign(_i=i, _how=how, _k=mkey).sort_values("_d")
+    rep = mod.groupby("_k")["_k"].transform("size")
+    mod = mod.assign(_rep=rep - 1).drop_duplicates("_k", keep="last").reset_index(drop=True)
+    i, how, found = mod["_i"], mod["_how"], mod["_i"].ge(0)
+    e = ll.iloc[i.where(found, 0).to_numpy()].reset_index(drop=True)
+    fnd = found.to_numpy()
+    sx, ag = _sex_age(e, lc)
+    from .measures import AGE_BANDS
+    sx, ag = sx.where(fnd, 2), ag.where(fnd, len(AGE_BANDS))
+    emr = e[lc["status"]].astype(str).map(_emr_status).where(fnd, "Not found in EMR")
+    emr_bio = _bio(e, lc).where(fnd, "")
+    ndr_bio = (e["bio_fp_status"].map(_ndr) if "bio_fp_status" in e else pd.Series("NDR not joined", index=e.index)).where(fnd, "")
+    pick = _datetimes(e[lc["last_pickup"]]) if lc.get("last_pickup") in e else pd.Series(pd.NaT, index=e.index)
+    gap = (pick - mod["_d"]).dt.days.abs()
+    visit = pd.Series("No pickup within %d days" % window, index=mod.index)
+    visit[gap.le(window)] = "Pickup within %d days" % window
+    visit[mod["_d"].dt.date.gt(ll_date) & ~gap.le(window)] = "After the latest line list"
+    visit[mod["_d"].isna()] = "No date"
+    visit[~found] = ""
+    # last quarter's TX_CURR
+    bkeys, ukeys, base_rows = set(), set(), []
+    if base is not None and len(base):
+        b = base[_active(base, lc)].copy()
+        bk = _ckey(b[lc["datim"]], b[lc["art_no"]])
+        bkeys = set(bk)
+        uq = b["ndr_unique"].astype(str).str.lower().eq("yes") if "ndr_unique" in b else pd.Series(False, index=b.index)
+        ukeys = set(bk[uq.to_numpy()])
+        bsx, bag = _sex_age(b, lc)
+        g = pd.DataFrame({"f": _fac_idx(b[lc["facility"]], master).to_numpy(), "s": bsx.to_numpy(), "a": bag.to_numpy(), "u": uq.astype(int).to_numpy()})
+        base_rows = g.groupby(["f", "s", "a"]).agg(n=("u", "size"), u=("u", "sum")).reset_index().astype(int).values.tolist()
+    ck = pd.Series([lkey.iloc[j] if j >= 0 else "" for j in i], index=mod.index)
+    inbase = ck.map(lambda k: "In the Q4 TX_CURR (unique)" if k in ukeys else "In the Q4 TX_CURR" if k in bkeys else "Not in the Q4 TX_CURR").where(found, "")
+    if not bkeys:
+        inbase = pd.Series("", index=mod.index)
+    # the ODK form, when an export is there: same client (DATIM code + ID) on both
+    odkset = set()
+    if odk is not None and len(odk):
+        odkset = set(_ckey(odk["datim"], odk["client_id"]))
+        onodk = ck.map(lambda k: "Also on ODK" if k in odkset else "Not on ODK").where(found, "")
+    else:
+        onodk = pd.Series("", index=mod.index)
+    g_ = lambda c, d="": mod[c].astype(str).str.strip() if c else pd.Series(d, index=mod.index)
+    stc, svc, pvc, poc = (_col(mod, x) for x in ("verificationStatus", "verificationServices", "verificationPimsVerified", "verificationPimsOutcome"))
+    fac_name = e[lc["facility"]].where(fnd, g_(_col(mod, "facilityName")).to_numpy())
+    cl = pd.DataFrame({
+        "f": _fac_idx(pd.Series(fac_name), master).to_numpy(), "s": sx.to_numpy(), "a": ag.to_numpy(),
+        "date": mod["_d"].dt.strftime("%Y-%m-%d").fillna("").to_numpy(),
+        "status": g_(stc).str.title().replace({"": "Not recorded", "Nan": "Not recorded", "None": "Not recorded"}).to_numpy(),
+        "services": g_(svc).map(_services).to_numpy(),
+        "pims": [_pims(d, o) for d, o in zip(g_(pvc).replace({"nan": "", "None": ""}), g_(poc).replace({"nan": "", "None": ""}))],
+        "emr": emr.to_numpy(), "emr_bio": emr_bio.to_numpy(), "ndr_bio": ndr_bio.to_numpy(), "base": inbase.to_numpy(),
+        "visit": visit.to_numpy(), "odk": onodk.to_numpy(), "match": how.to_numpy(),
+    })
+    vset = set(ck[found])
+    # appointments: the clients due each week / month, from the line list saved just before it
+    snaps = sorted([(d, s) for d, s in (snaps or []) if s is not None and len(s)] + [(ll_date, ll)], key=lambda x: x[0])
+    first = pd.Timestamp(start) if start else (mod["_d"].min() if mod["_d"].notna().any() else pd.Timestamp(as_of))
+    today = pd.Timestamp(as_of)
+
+    def due_rows(periods):
+        out = []
+        for pi, (a, z) in enumerate(periods):
+            before = [x for x in snaps if pd.Timestamp(x[0]) <= a]
+            if not before:
+                continue
+            s = before[-1][1]
+            s = s[_active(s, lc)]
+            na = _datetimes(s[lc["next_appt"]])
+            d = s[(na >= a) & (na <= z)]
+            if d.empty:
+                continue
+            k = _ckey(d[lc["datim"]], d[lc["art_no"]])
+            after = [x for x in snaps if pd.Timestamp(x[0]) >= z]
+            fi = _fac_idx(d[lc["facility"]], master)
+            t = pd.DataFrame({"f": fi.to_numpy(), "v": k.isin(vset).astype(int).to_numpy()})
+            if after:
+                lat = after[0][1]
+                lk = _ckey(lat[lc["datim"]], lat[lc["art_no"]])
+                lp = pd.Series(_datetimes(lat[lc["last_pickup"]]).to_numpy(), index=lk.to_numpy())
+                lp = lp[~lp.index.duplicated()]
+                came = k.map(lp).ge(a - pd.Timedelta(days=window)).astype(int).to_numpy()
+                t["c"], t["cv"] = came, came * t["v"].to_numpy()
+            else:
+                t["c"], t["cv"] = -1, -1
+            agg_ = t.groupby("f").agg(due=("v", "size"), dv=("v", "sum"), c=("c", "sum"), cv=("cv", "sum")).reset_index()
+            for r in agg_.itertuples():
+                out.append([int(r.f), pi, int(r.due), int(r.dv), -1 if not after else int(r.c), -1 if not after else int(r.cv)])
+        return out
+    mon0 = (first - pd.Timedelta(days=first.weekday())).normalize()
+    weeks = [(w, w + pd.Timedelta(days=6)) for w in pd.date_range(mon0, today + pd.Timedelta(days=13), freq="7D")]
+    months = [(m, m + pd.offsets.MonthEnd(0)) for m in pd.date_range(first.normalize().replace(day=1), today.normalize().replace(day=1), freq="MS")]
+    due, due_m = due_rows(weeks), due_rows(months)
+    # the road ahead: active clients of the latest line list by week of their next appointment
+    act = ll[_active(ll, lc)]
+    ak = _ckey(act[lc["datim"]], act[lc["art_no"]])
+    na = _datetimes(act[lc["next_appt"]])
+    wk0 = (pd.Timestamp(ll_date) - pd.Timedelta(days=pd.Timestamp(ll_date).weekday())).normalize()
+    wi = ((na - wk0).dt.days // 7)
+    wi = wi.where(wi.ge(0), -1).clip(upper=26).fillna(-1).astype(int)       # -1 = overdue, 26 = 26 weeks or later
+    ah = pd.DataFrame({"f": _fac_idx(act[lc["facility"]], master).to_numpy(), "w": wi.to_numpy(), "nv": (~ak.isin(vset)).astype(int).to_numpy(),
+                       "b": ak.isin(bkeys).astype(int).to_numpy() if bkeys else 1})
+    ahead = ah.groupby(["f", "w"]).agg(n=("nv", "size"), nv=("nv", "sum"), b=("b", "sum")).reset_index().astype(int).values.tolist()
+    # follow-up lists: came since the exercise started but not verified; due in the next three weeks, not verified
+    lp = _datetimes(act[lc["last_pickup"]])
+    lm = lp.ge(first) & ~ak.isin(vset)
+    nm = na.gt(pd.Timestamp(ll_date)) & na.le(today + pd.Timedelta(days=21)) & ~ak.isin(vset)
+
+    def fl(m, dcol_):
+        L = act[m.to_numpy()]
+        if L.empty:
+            return [], []
+        lsx, lag = _sex_age(L, lc)
+        rows = pd.DataFrame({"f": _fac_idx(L[lc["facility"]], master).to_numpy(), "s": lsx.to_numpy(), "a": lag.to_numpy(),
+                             "d": dcol_[m].dt.strftime("%Y-%m-%d").fillna("").to_numpy(), "eb": _bio(L, lc).to_numpy(),
+                             "nb": (L["bio_fp_status"].map(_ndr) if "bio_fp_status" in L else pd.Series("NDR not joined", index=L.index)).to_numpy(),
+                             "b": ak[m].isin(bkeys).map({True: "In the Q4 TX_CURR", False: "Not in the Q4 TX_CURR"}).to_numpy()})
+        t = lambda x: "" if x is None or str(x).lower() in ("nan", "none", "nat") else str(x).strip()
+        ids = [[t(a), t(h), t(d)] for a, h, d in zip(L[lc["art_no"]], L[lc["hosp_no"]] if lc.get("hosp_no") in L else [""] * len(L), L[lc["datim"]])]
+        return rows.values.tolist(), ids
+    left, left_ids = fl(lm, lp)
+    nxt, nxt_ids = fl(nm, na)
+    # categories as indices
+    dic = {k: sorted(cl[k].astype(str).unique().tolist()) for k in MOD_COLS if k != "date"}
+    enc = cl.copy()
+    for k, vals in dic.items():
+        m = {v: j for j, v in enumerate(vals)}
+        enc[k] = enc[k].astype(str).map(m)
+    side = ["Valid print", "Invalid print", "No print"]
+    ndrs = sorted({r[5] for r in left + nxt} | {"Enrolled"})
+    bs = ["In the Q4 TX_CURR", "Not in the Q4 TX_CURR"]
+    code = lambda rows: [[r[0], r[1], r[2], r[3], side.index(r[4]), ndrs.index(r[5]), bs.index(r[6])] for r in rows]
+    unk = mod.loc[~found, [c for c in (_col(mod, "state"), _col(mod, "facilityName")) if c]].astype(str)
+    unmatched = unk.value_counts().reset_index().values.tolist() if len(unk) else []
+    figures = {"v": 2, "source": "EMR verification module (CDR public.client_verification)", "cols": MOD_COLS,
+               "rows": enc[["f", "s", "a"] + MOD_COLS].values.tolist(), "dict": dic,
+               "repeats": int(mod["_rep"].sum()), "records": int(len(mod) + mod["_rep"].sum()),
+               "start": first.date().isoformat(), "latest": mod["_d"].max().date().isoformat() if mod["_d"].notna().any() else "",
+               "linelist_as_of": ll_date.isoformat(), "window": window,
+               "base_label": base_label, "base": base_rows,
+               "weeks": [a.date().isoformat() for a, _ in weeks], "due": due,
+               "months": [a.strftime("%Y-%m") for a, _ in months], "due_m": due_m,
+               "ahead_from": wk0.date().isoformat(), "ahead": ahead,
+               "side": {"bio": side, "ndr": ndrs, "base": bs},
+               "left_cols": ["last_pickup", "emr_bio", "ndr_bio", "base"], "left": code(left),
+               "next_cols": ["appt", "emr_bio", "ndr_bio", "base"], "next": code(nxt),
+               "unmatched": unmatched, "odk_file": "", "odk_only": 0, "has_datim": _col(mod, "datimCode", "datim_code", "datim") is not None}
+    if odk is not None and len(odk):
+        figures["odk_only"] = int(len(odkset - vset))
+    ids = {"cols": ["pepid", "hosp_no", "datim"],
+           "rows": [[str(mod[_col(mod, "pepId")].iloc[j]).strip(), str(e[lc["hosp_no"]].iloc[j]) if fnd[j] and lc.get("hosp_no") in e else "",
+                     str(e[lc["datim"]].iloc[j]) if fnd[j] else ""] for j in range(len(mod))],
+           "left": left_ids, "next": nxt_ids}
+    return figures, ids

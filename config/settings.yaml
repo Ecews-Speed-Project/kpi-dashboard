@@ -6,6 +6,18 @@ fiscal_year: FY27
 fy_start: 2026-10-01          # FY27 = Oct 2026 – Sep 2027
 states: [Delta, Ekiti, Osun]
 
+# Client physical verification (CDC re-verification), Verification page (kpi/verification.py module_view).
+# table: the EMR verification module in the CDR (public), refreshed every two hours from the EMR.
+# Coverage is measured against last quarter's TX_CURR (the quarter-end line list saved as
+# data/history/sources/linelist_<base_linelist>.parquet: Active = TX_CURR, ndr_unique Yes = unique);
+# the appointment schedule gives the clients expected each week / month.
+verification:
+  table: client_verification
+  base_linelist: "2026-09-30"
+  base_label: "FY26 Q4 TX_CURR"
+  start: ""                   # first day of the exercise ("" = the first verification date)
+  visit_window_days: 7        # EMR pickup within this many days of the verification = visit on the EMR
+
 reporting:
   as_of: auto                 # "auto" = today, or a fixed date e.g. 2026-10-10
   # Where treatment numbers come from (TX_CURR, TX_NEW, waterfall, VL, MMD, appointments):

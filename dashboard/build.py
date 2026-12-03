@@ -69,7 +69,7 @@ def _render(data: dict) -> str:
 
 
 # parts of a split build: name -> data keys (the cube's past-month snapshots are parts "snap:<period>")
-LIST_PARTS = {"conc": ("conc_clients",), "appt": ("appt_clients",), "vl": ("vl_clients", "vl_gap_clients", "eac_clients"), "pbs": ("pbs_clients",), "txn": ("txn_clients",), "verif": ("verif_ids",)}
+LIST_PARTS = {"conc": ("conc_clients",), "appt": ("appt_clients",), "vl": ("vl_clients", "vl_gap_clients", "eac_clients"), "pbs": ("pbs_clients",), "txn": ("txn_clients",), "verif": ("verif_ids",), "verifd": ("verif",)}
 KEEP_BUILDS = 2       # data folders kept in live/data: the current build and the one before (pages still open on it)
 
 
@@ -91,7 +91,8 @@ def split_parts(data: dict) -> tuple[dict, dict]:
     core["cube"] = {"dims": cube["dims"], "cols": _cols(current)}
     parts = {}
     for name, keys in LIST_PARTS.items():
-        got = {k: data[k] for k in keys if isinstance(data.get(k), dict) and data[k].get("rows")}
+        # client lists only when they hold clients; the verification figures (verif) always, so the page shows its base
+        got = {k: data[k] for k in keys if isinstance(data.get(k), dict) and (data[k].get("rows") or k == "verif")}
         if got:
             parts[name] = got
     for k, name in (("trend_series", "trends"), ("methods", "methods")):
@@ -180,7 +181,7 @@ def without_clients(data: dict, **flags) -> dict:
     out = dict(data, meta=dict(data["meta"], **flags))
     for k in CLIENT_LISTS:
         if k in out:
-            out[k] = dict(out[k], rows=[], **({"left": []} if "left" in out[k] else {}))
+            out[k] = dict(out[k], rows=[], **{x: [] for x in ("left", "next") if x in out[k]})
     return out
 
 
