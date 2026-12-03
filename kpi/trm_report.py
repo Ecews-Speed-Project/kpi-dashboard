@@ -51,7 +51,10 @@ def read_part(live: Path, part: str) -> dict:
     """One data file of the build (e.g. vl.json, which holds the EAC list); only aggregates leave this module."""
     page = live / "index.html"
     html = page.read_text(encoding="utf-8") if page.is_file() else gzip.decompress((live / "index.html.gz").read_bytes()).decode("utf-8")
-    base = re.search(r'"base":"(data/[^"]+)"', html).group(1)
+    match = re.search(r'"base":"(data/[^"]+)"', html)
+    if not match:
+        return _inline_data(html)
+    base = match.group(1)
     plain = live / base / f"{part}.json"
     if not plain.is_file() and not plain.with_name(f"{part}.json.gz").is_file():
         return {}
@@ -89,11 +92,25 @@ def eac_cohort(eac: dict, dims: dict, state: str, start: str, end: str, ages: se
     return out
 
 
+def _inline_data(html: str) -> dict:
+    """Published live-branch builds carry their data inline rather than in split files."""
+    match = re.search(r'<script\b[^>]*\bid=[\"\']speed-data[\"\'][^>]*>(.*?)</script>', html, re.S)
+    if not match:
+        raise ValueError("Dashboard has neither a data manifest nor embedded speed-data")
+    data = json.loads(match.group(1))
+    if not isinstance(data, dict) or "cube" not in data:
+        raise ValueError("Embedded dashboard figures are unavailable")
+    return data
+
+
 def read_core(live: Path) -> dict:
     """The built figures alone (not the client lists), from a build with index.html or only index.html.gz."""
     page = live / "index.html"
     html = page.read_text(encoding="utf-8") if page.is_file() else gzip.decompress((live / "index.html.gz").read_bytes()).decode("utf-8")
-    base = re.search(r'"base":"(data/[^"]+)"', html).group(1)
+    match = re.search(r'"base":"(data/[^"]+)"', html)
+    if not match:
+        return _inline_data(html)
+    base = match.group(1)
     plain = live / base / "core.json"
     raw = plain.read_bytes() if plain.is_file() else gzip.decompress(plain.with_name("core.json.gz").read_bytes())
     return json.loads(raw)

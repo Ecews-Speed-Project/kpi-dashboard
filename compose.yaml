@@ -6,6 +6,7 @@
 services:
   dashboard:
     build: .
+    image: kpi-dashboard:local
     command: ["python", "serve_dashboard.py", "--lan", "--port", "5100", "--no-browser"]
     ports: ["5100:5100"]
     env_file: .env                       # DASH_SECRET (optional; else data/.dash_secret is created)
@@ -16,9 +17,16 @@ services:
     environment:
       DASH_MAX_DOWNLOADS: "8"
     mem_limit: 768m
-    restart: unless-stopped
+    restart: always
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5100/login', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      start_period: 15s
+      retries: 3
 
   job:
+    profiles: ["pipeline"]
     build: .
     command: ["python", "scripts/scheduler.py"]
     env_file: .env                       # DHIS2_*_USER/PASS, PG_USER/PASS/HOST, optional ALERT_*

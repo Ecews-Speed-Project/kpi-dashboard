@@ -8,6 +8,28 @@ from kpi import trm_report as T
 TEMPLATE = Path("dashboard/assets/trm_template.pptx")
 
 
+def test_published_gzip_with_inline_figures(tmp_path):
+    import gzip
+    import json
+    data = {"cube": {"cols": []}, "eac_clients": {"rows": []}}
+    page = '<script id="speed-data" type="application/json">' + json.dumps(data) + '</script>'
+    (tmp_path / "index.html.gz").write_bytes(gzip.compress(page.encode()))
+    assert T.read_core(tmp_path) == data
+    assert T.read_part(tmp_path, "vl")["eac_clients"] == data["eac_clients"]
+
+
+def test_split_gzip_figures_still_supported(tmp_path):
+    import gzip
+    import json
+    folder = tmp_path / "data" / "build"
+    folder.mkdir(parents=True)
+    (tmp_path / "index.html").write_text('{"base":"data/build/"}')
+    for name, data in [("core", {"cube": {}}), ("vl", {"eac_clients": {}})]:
+        (folder / (name + ".json.gz")).write_bytes(gzip.compress(json.dumps(data).encode()))
+    assert T.read_core(tmp_path) == {"cube": {}}
+    assert T.read_part(tmp_path, "vl") == {"eac_clients": {}}
+
+
 def _data():
     periods = [{"key": "", "kind": "", "start": None, "end": None, "month": ""},
                {"key": "2026-10", "kind": "M", "start": "2026-10-01", "end": "2026-10-31", "month": "2026-10"},

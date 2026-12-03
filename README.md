@@ -13,6 +13,25 @@ This pipeline replaces the Power BI/DAX model with Python. Each run reads DHIS2 
 Project home: `C:\Users\CalebGwaza\OneDrive - Excellence Community Education Welfare Scheme\SPEED\speed_kpi`.
 
 ## Day to day
+
+### Docker
+
+Run `docker compose up -d --build`, then open http://localhost:5100.
+Run `powershell -ExecutionPolicy Bypass -File scripts/sync_live.ps1` to fetch
+the published dashboard from `origin/live` into the mounted `live/` folder.
+Repeat that command after a new dashboard is published; no image rebuild is
+needed for data updates. The server code comes from `main`, while the finished
+dashboard and its data come from `live`. The image does not generate demo data.
+Automatic updates: run `powershell -ExecutionPolicy Bypass -File scripts/install_live_sync.ps1`
+once to install the Windows task `KPI dashboard live sync`. It checks every 15
+minutes and at sign-in while this Windows user is logged in, using their Git
+credentials. Unchanged builds are skipped; failed pulls retain the last served
+dashboard. Logs are in `logs/live-sync.log`. To disable it, run
+`Disable-ScheduledTask -TaskName 'KPI dashboard live sync'`.
+Credentials and local data are excluded from the image. This setup serves the
+dashboard; it does not schedule production pipeline updates.
+Use `docker compose down` to stop it; the host's `live/` files are retained.
+
 | Task | How |
 |---|---|
 | See the dashboard | http://localhost:8765. The Task Scheduler task "SPEED dashboard server" starts the server silently 30 seconds after you log in. `open_dashboard.bat` opens the page, and starts the server if it isn't running. The open page reloads itself within 10 minutes of each update (when its tab is in view). |

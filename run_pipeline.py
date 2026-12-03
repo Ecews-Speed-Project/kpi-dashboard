@@ -678,7 +678,13 @@ def finish(cfg, weekly, monthly, linelist, pbs, manual, master, as_of, demo, pre
     trend_w = replaced_weeks(weekly, monthly, merged, rule=r["week_to_month_rule"], since=str(cfg["fy_start"])[:7])
     n_fac = master["facility"].nunique()
     ms = month_status(merged, n_fac, as_of, r["month_close_completeness"], r["month_close_day"])
-    targets = load_targets(source(cfg, "targets", cfg["excel"]["targets"])).assign(fy=cfg["fiscal_year"])
+    target_path = source(cfg, "targets", cfg["excel"]["targets"])
+    if demo and not Path(target_path).exists():
+        print("  Demo: targets workbook unavailable; targets will be empty")
+        targets = pd.DataFrame(columns=["target_key", "scope", "age_band", "unit", "annual", "group", "note",
+                                        "q1", "q2", "q3", "q4", "fy"])
+    else:
+        targets = load_targets(target_path).assign(fy=cfg["fiscal_year"])
     from kpi.targets import load_prior_targets
     for fy, path in (cfg.get("prior_targets") or {}).items():     # earlier years: annual targets + reported achievement
         prior = load_prior_targets(ROOT / path, fy)

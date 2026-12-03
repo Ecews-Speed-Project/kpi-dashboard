@@ -896,7 +896,7 @@ function context(){
   const lastWk = (D.dataflow.at(-1)||{}).weeks?.split(",").at(-1) || "";
   const drilled = F.lga||F.fac||F.sex||F.age;
   const nW = [...(WIN||(WIN=windowSet()))].filter(i=>PM[i].kind==="W").length, nM = [...WIN].filter(i=>PM[i].kind==="M").length;
-  return `${m.demo?`<div class="demo"><b>Demo data.</b> Programme figures on this page are synthetic, generated to test the pipeline; facility names are invented. The FY27 targets and the Naomi PLHIV estimates are real.</div>`:""}
+  return `${m.demo?`<div class="demo"><b>Demo data.</b> Programme figures on this page are synthetic, generated to test the pipeline; facility names are invented. FY27 targets and Naomi PLHIV estimates are included only when their source files are available.</div>`:""}
   <div class="ctx"><span><b>${esc(P.label)}</b> · ${P.mode==="range"?`${total} days`:`day ${day} of ${total}`}</span>
   <span class="qbar" data-tip="Share of the selected period covered by DHIS2 data"><i style="width:${(el*100).toFixed(1)}%"></i></span>
   <span data-tip="${P.mode==="quarter"?"Quarters use the monthly reports only; weekly reports count only for a month that has no monthly reports yet":"DHIS2 reports are counted by reporting period: a week when its Thursday is in range, a month when at least half of it is"}">${nM} monthly + ${nW} weekly DHIS2 periods</span>

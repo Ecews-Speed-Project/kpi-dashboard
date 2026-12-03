@@ -86,6 +86,12 @@ def linelist(fac, as_of):
     d["sex"] = rng.choice(["F", "M"], size=n, p=[0.66, 0.34])
     d["pbs"] = np.where(rng.random(n) < 0.97, "Yes", "No")
     d["recapture"] = np.where(rng.random(n) < 0.95, "Yes", "")
+    # Match the current CDR schema while retaining the fields used by pbs().
+    for old, current in {"uniqueid": "unique_id", "currentage": "current_age",
+                         "pharmacylastpickupdate": "pharmacy_lastpickupdate",
+                         "outcomesdate": "outcomes_date"}.items():
+        d[current] = d[old]
+    d["period"] = as_of
     return d.rename(columns={"facility": "facilityname"})
 
 
