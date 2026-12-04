@@ -277,7 +277,23 @@ def encode(clients: pd.DataFrame, left: pd.DataFrame, summary: dict, master: pd.
 # when there is one, is compared with it. The base is last quarter's TX_CURR (quarter-end line list, the
 # figure reported) and the appointment schedule gives the clients expected each week / month.
 # ---------------------------------------------------------------------------------------------------------
-MOD_COLS = ["date", "status", "services", "pims", "emr", "emr_bio", "ndr_bio", "base", "visit", "odk", "match"]
+MOD_COLS = ["date", "status", "services", "pims", "emr", "emr_bio", "ndr_bio", "base", "visit", "odk", "match", "sched", "approach"]
+SCHED = ("Scheduled (appointment that week)", "Not scheduled: came before the appointment",
+         "Not scheduled: came after a missed appointment", "No appointment date on the EMR")
+APPROACH_NONE = "Not recorded yet"
+
+
+def _approach(v) -> str:
+    """Facility or community verification, from the module's setting / approach field."""
+    s = "" if v is None or (isinstance(v, float) and v != v) else str(v).strip()
+    lo = s.lower()
+    if lo in ("", "nan", "none", "null"):
+        return APPROACH_NONE
+    if any(w in lo for w in ("comm", "home", "outreach", "door", "field", "tracking")):
+        return "Community"
+    if any(w in lo for w in ("facil", "clinic", "hospital", "site", "pharm")):
+        return "Facility"
+    return s[:1].upper() + s[1:]
 DUE_KEYS = ("due", "due_v", "came", "came_v")
 
 
@@ -423,6 +439,32 @@ def module_view(mod: pd.DataFrame, ll: pd.DataFrame, lc: dict, master: pd.DataFr
     g_ = lambda c, d="": mod[c].astype(str).str.strip() if c else pd.Series(d, index=mod.index)
     stc, svc, pvc, poc = (_col(mod, x) for x in ("verificationStatus", "verificationServices", "verificationPimsVerified", "verificationPimsOutcome"))
     fac_name = e[lc["facility"]].where(fnd, g_(_col(mod, "facilityName")).to_numpy())
+    # scheduled or not: the client's next pharmacy appointment on the line list saved on or before the verification
+    sn_ = sorted([(d, s) for d, s in (snaps or []) if s is not None and len(s)] + [(ll_date, ll)], key=lambda x: x[0])
+    appt_maps = []
+    for d_, s_ in sn_:
+        k_ = _ckey(s_[lc["datim"]], s_[lc["art_no"]]) if lc.get("datim") in s_ else _key(s_[lc["art_no"]])
+        a_ = pd.Series(_datetimes(s_[lc["next_appt"]]).to_numpy(), index=k_.to_numpy()) if lc.get("next_appt") in s_ else pd.Series(dtype="datetime64[ns]")
+        appt_maps.append((pd.Timestamp(d_), a_[~a_.index.duplicated()]))
+    ck_ = pd.Series([lkey.iloc[j] if j >= 0 else "" for j in i], index=mod.index)
+    sched = []
+    for k_, d_, ok_ in zip(ck_, mod["_d"], fnd):
+        if not ok_:
+            sched.append(""); continue
+        pool = [m for t, m in appt_maps if pd.isna(d_) or t <= d_] or [appt_maps[0][1]]
+        ap = pool[-1].get(k_, pd.NaT)
+        if pd.isna(ap) or pd.isna(d_):
+            sched.append(SCHED[3])
+        elif abs((d_ - ap).days) <= window:
+            sched.append(SCHED[0])
+        elif ap > d_:
+            sched.append(SCHED[1])
+        else:
+            sched.append(SCHED[2])
+    apc = _col(mod, "verificationSeen", "verificationSeenAt", "verificationSeenWhere", "verificationPlace", "verificationVenue",
+               "verificationApproach", "verificationSetting", "verificationLocation", "verificationType", "verificationMode",
+               "verificationModality", "seen", "seenAt", "seenWhere", "placeSeen", "approach", "setting", "location", "modality")
+    approach = g_(apc).map(_approach) if apc else pd.Series(APPROACH_NONE, index=mod.index)
     cl = pd.DataFrame({
         "f": _fac_idx(pd.Series(fac_name), master).to_numpy(), "s": sx.to_numpy(), "a": ag.to_numpy(),
         "date": mod["_d"].dt.strftime("%Y-%m-%d").fillna("").to_numpy(),
@@ -431,6 +473,7 @@ def module_view(mod: pd.DataFrame, ll: pd.DataFrame, lc: dict, master: pd.DataFr
         "pims": [_pims(d, o) for d, o in zip(g_(pvc).replace({"nan": "", "None": ""}), g_(poc).replace({"nan": "", "None": ""}))],
         "emr": emr.to_numpy(), "emr_bio": emr_bio.to_numpy(), "ndr_bio": ndr_bio.to_numpy(), "base": inbase.to_numpy(),
         "visit": visit.to_numpy(), "odk": onodk.to_numpy(), "match": how.to_numpy(),
+        "sched": sched, "approach": approach.to_numpy(),
     })
     vset = set(ck[found])
     # appointments: the clients due each week / month, from the line list saved just before it
@@ -524,7 +567,8 @@ def module_view(mod: pd.DataFrame, ll: pd.DataFrame, lc: dict, master: pd.DataFr
                "side": {"bio": side, "ndr": ndrs, "base": bs},
                "left_cols": ["last_pickup", "emr_bio", "ndr_bio", "base"], "left": code(left),
                "next_cols": ["appt", "emr_bio", "ndr_bio", "base"], "next": code(nxt),
-               "unmatched": unmatched, "odk_file": "", "odk_only": 0, "has_datim": _col(mod, "datimCode", "datim_code", "datim") is not None}
+               "unmatched": unmatched, "odk_file": "", "odk_only": 0, "has_datim": _col(mod, "datimCode", "datim_code", "datim") is not None,
+               "has_approach": apc is not None}
     if odk is not None and len(odk):
         figures["odk_only"] = int(len(odkset - vset))
     ids = {"cols": ["pepid", "hosp_no", "datim"],
