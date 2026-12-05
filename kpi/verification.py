@@ -277,7 +277,10 @@ def encode(clients: pd.DataFrame, left: pd.DataFrame, summary: dict, master: pd.
 # when there is one, is compared with it. The base is last quarter's TX_CURR (quarter-end line list, the
 # figure reported) and the appointment schedule gives the clients expected each week / month.
 # ---------------------------------------------------------------------------------------------------------
-MOD_COLS = ["date", "status", "services", "pims", "emr", "emr_bio", "ndr_bio", "base", "visit", "odk", "match", "sched", "approach"]
+MOD_COLS = ["date", "status", "services", "pims", "emr", "emr_bio", "ndr_bio", "base", "visit", "odk", "match", "sched", "approach",
+            "out_when", "out_date"]
+OUT_WHEN = ("On or after the verification day", "1–7 days before verification", "8–30 days before verification",
+            "Over 30 days before verification", "Before the exercise started", "No outcome date on the EMR")
 SCHED = ("Scheduled (appointment that week)", "Not scheduled: came before the appointment",
          "Not scheduled: came after a missed appointment", "No appointment date on the EMR")
 APPROACH_NONE = "Not recorded yet"
@@ -465,6 +468,19 @@ def module_view(mod: pd.DataFrame, ll: pd.DataFrame, lc: dict, master: pd.DataFr
                "verificationApproach", "verificationSetting", "verificationLocation", "verificationType", "verificationMode",
                "verificationModality", "seen", "seenAt", "seenWhere", "placeSeen", "approach", "setting", "location", "modality")
     approach = g_(apc).map(_approach) if apc else pd.Series(APPROACH_NONE, index=mod.index)
+    # TO / dead / stopped: when the EMR outcome was recorded, against the verification date and the exercise start
+    od = _datetimes(e[lc["outcome_date"]]) if lc.get("outcome_date") in e else pd.Series(pd.NaT, index=e.index)
+    st0 = pd.Timestamp(start) if start else (mod["_d"].min() if mod["_d"].notna().any() else pd.NaT)
+    out_when, out_date = [], []
+    for em_, o_, d_ in zip(emr, od, mod["_d"]):
+        if em_ not in ("Transferred out", "Dead", "Discontinued"):
+            out_when.append(""); out_date.append(""); continue
+        if pd.isna(o_) or pd.isna(d_):
+            out_when.append(OUT_WHEN[5]); out_date.append(""); continue
+        out_date.append(o_.strftime("%Y-%m-%d"))
+        gap = (d_.normalize() - o_.normalize()).days
+        out_when.append(OUT_WHEN[0] if gap <= 0 else OUT_WHEN[4] if pd.notna(st0) and o_ < st0 else
+                        OUT_WHEN[1] if gap <= 7 else OUT_WHEN[2] if gap <= 30 else OUT_WHEN[3])
     cl = pd.DataFrame({
         "f": _fac_idx(pd.Series(fac_name), master).to_numpy(), "s": sx.to_numpy(), "a": ag.to_numpy(),
         "date": mod["_d"].dt.strftime("%Y-%m-%d").fillna("").to_numpy(),
@@ -473,7 +489,7 @@ def module_view(mod: pd.DataFrame, ll: pd.DataFrame, lc: dict, master: pd.DataFr
         "pims": [_pims(d, o) for d, o in zip(g_(pvc).replace({"nan": "", "None": ""}), g_(poc).replace({"nan": "", "None": ""}))],
         "emr": emr.to_numpy(), "emr_bio": emr_bio.to_numpy(), "ndr_bio": ndr_bio.to_numpy(), "base": inbase.to_numpy(),
         "visit": visit.to_numpy(), "odk": onodk.to_numpy(), "match": how.to_numpy(),
-        "sched": sched, "approach": approach.to_numpy(),
+        "sched": sched, "approach": approach.to_numpy(), "out_when": out_when, "out_date": out_date,
     })
     vset = set(ck[found])
     # appointments: the clients due each week / month, from the line list saved just before it

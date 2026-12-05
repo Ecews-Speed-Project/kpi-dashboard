@@ -441,6 +441,41 @@ footer{color:var(--ink-3);font-size:14px;max-width:1360px;margin:0 auto;padding:
 .vf-key{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;margin-top:8px}
 .vf-key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 .vf-key .k-v{background:#5FD39A}.vf-key .k-r{background:rgba(255,255,255,.22)}.vf-key .k-m{width:0;border-left:2px dashed #fff;border-radius:0}
+.vf-page{min-width:0;width:100%;max-width:100%;display:flex;flex-direction:column;gap:inherit}
+.vf-page>*,.vf-page .grid>*,.vf-page section{min-width:0}
+.vf-tl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:6px 0}
+.vf-tlc{border-top:5px solid var(--c);background:var(--card2,rgba(127,127,127,.06));border-radius:8px;padding:8px 6px;text-align:center;min-width:0}
+.vf-tlc b{display:block;font-size:1.35em}.vf-tlc span{display:block;font-size:.8em;line-height:1.25;overflow-wrap:anywhere}
+.vf-tlc i{display:inline-block;margin-top:4px;font-style:normal;font-size:.72em;font-weight:600;padding:1px 8px;border-radius:9px;background:var(--c);color:#fff}
+.vf-tlc.ok{outline:2px solid var(--bar-good);outline-offset:-2px}
+@media(max-width:560px){.vf-tl{grid-template-columns:1fr}.vf-tlc{display:flex;align-items:center;gap:10px;text-align:left;border-top:0;border-left:5px solid var(--c)}.vf-tlc b{font-size:1.1em;min-width:2em}.vf-tlc span{flex:1}.vf-tlc i{margin:0}}
+.vf-page .hb{grid-template-columns:minmax(0,1fr) minmax(120px,max-content);row-gap:2px}
+.vf-page .hb .lab{grid-column:1/-1;white-space:normal;overflow:visible;font-size:14.5px;line-height:1.3}
+.vf-page .hb .val{white-space:nowrap}
+.vf-comp{display:flex;height:30px;border-radius:5px;overflow:hidden;margin:2px 0 8px}
+.vf-comp span{display:flex;align-items:center;padding:0 10px;color:#fff;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden}
+.vf-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
+.vf-rank{max-height:440px;overflow:auto;border:1px solid var(--rule-soft);border-radius:5px}
+.vf-rank thead th{position:sticky;top:0;background:var(--card-hi);z-index:1}
+.vf-rank td.vf-rf{white-space:normal;min-width:200px}
+.vf-rank td.vf-rv{white-space:nowrap}
+.vf-rank td:not(.n),.vf-rank th:not(.n){text-align:left}
+.vf-pillars{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.vf-pil{position:relative;padding:12px 14px 10px 46px;border-radius:6px;background:var(--card-hi);border:1px solid var(--rule-soft)}
+.vf-pil .vf-pn{position:absolute;left:12px;top:12px;width:24px;height:24px;border-radius:50%;background:var(--s1);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.vf-pil b{display:block;font-size:15.5px}.vf-pil p{margin:3px 0 5px;font-size:13.5px;line-height:1.4;color:var(--ink-2)}.vf-pil small{font-size:12px;color:var(--ink-3)}
+.vf-cas{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.vf-cs{display:grid;grid-template-columns:minmax(180px,260px) minmax(0,1fr) 110px;gap:4px 14px;align-items:center}
+.vf-cl .vf-ck{display:block;font-size:11.5px;font-family:var(--caps);letter-spacing:.5px;color:var(--ink-3)}
+.vf-cl b{font-size:15px}.vf-cl em{display:block;font-size:13px;color:var(--good,var(--bar-good));font-style:normal;font-weight:600}
+.vf-cb{height:26px;background:var(--track);border-radius:4px;overflow:hidden}.vf-cb span{display:block;height:100%;background:var(--s3);border-radius:4px}
+.vf-cs.vf-done .vf-cb span{background:var(--bar-good)}
+.vf-cv{text-align:right;font-size:14px;color:var(--ink-2)}.vf-cv b{font-size:18px;color:var(--ink);margin-right:4px}
+.vf-cd{grid-column:2/-1;font-size:13px;color:var(--ink-3);border-left:2px solid var(--bar-warning);padding-left:8px}
+@media (max-width:640px){ .vf-cs{grid-template-columns:minmax(0,1fr) 90px} .vf-cb{grid-column:1/-1;order:3} .vf-cd{grid-column:1/-1;order:4} }
+.vf-split{display:flex;height:34px;border-radius:6px;overflow:hidden;font-size:14px;font-weight:600}
+.vf-split span{display:flex;align-items:center;padding:0 12px;white-space:nowrap;overflow:hidden}
+.vf-split .c{background:var(--bar-good);color:#fff}.vf-split .p{background:var(--track);color:var(--ink);justify-content:flex-end}
 .vf-qs3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
 .vf-q{padding:12px 14px;border-radius:6px;background:var(--card-hi);border:1px solid var(--rule-soft);display:flex;flex-direction:column;gap:2px}
 .vf-q .vf-qt{font-size:13px;font-family:var(--caps);letter-spacing:.4px;color:var(--ink-2)}
@@ -1981,7 +2016,8 @@ const txv = (r,c) => { const v=r[3+TXC.cols.indexOf(c)]; return TXC.dict&&TXC.di
    the next three weeks, not verified ([facility, sex, age, date, EMR print, NDR print, base] with V.side lookups).
    IDs (verif_ids: rows / left / next) are a client list, fetched for the CSVs only. */
 let VFG = "w";                     // appointment view: w = by week, m = by month
-const VFT = {s:"", f:""};          // the facility table's own state / facility pickers
+const VFT = {s:"", f:""};
+const VCS = {s:"", f:""};          // the completeness cascade's state / facility pickers          // the facility table's own state / facility pickers
 const VAGRP = [["<15",[0,1,2,3]],["15–24",[4,5]],["25–34",[6,7]],["35–44",[8,9]],["45–54",[10,11]],["55+",[12,13,14,15]]];
 function vData(){
   const V=D.verif; if(!V||V.v!==2) return null;
@@ -1999,6 +2035,20 @@ const vfMo = m => new Date(m+"-01T00:00:00").toLocaleDateString("en-GB",{month:"
 function vfHeat(p, hi=.25){              // cell shade for a coverage share (hi = full colour)
   if(p==null||!isFinite(p)) return "";
   const a=Math.min(1,p/hi); return ` style="background:color-mix(in srgb, var(--bar-good) ${Math.round(8+a*42)}%, transparent)"`;
+}
+/* completely verified = all four checks pass: unique on PIMS at verification, enrolled on the NDR, valid print on the
+   EMR, Active on the EMR. Anything else is pending, with the reasons. */
+const VPEND = ["Not checked on PIMS","PIMS duplicate / invalid","Not enrolled on the NDR","No valid EMR print","Not Active on the EMR","Not found in the EMR"];
+const vfAwait = (val, r) => (val(r,"emr")==="IIT / LTFU" && D.verif && r[3] && r[3] > D.verif.linelist_as_of)   // seen after the line list: not on it yet
+  || (D.verif && D.verif.cols.includes("out_when") && val(r,"out_when")==="On or after the verification day");   // TO on or after the visit: fine
+function vfPend(val, r){
+  const o=[], p=val(r,"pims"), nb=val(r,"ndr_bio"), e=val(r,"emr");
+  if(e==="Not found in EMR") return ["Not found in the EMR"];
+  if(p==="Not checked on PIMS"||p==="Not recorded") o.push(VPEND[0]); else if(p!=="Unique") o.push(VPEND[1]);
+  if(nb!=="Enrolled"&&nb!=="NDR not joined") o.push(VPEND[2]);
+  if(val(r,"emr_bio")!=="Valid print") o.push(VPEND[3]);
+  if(e!=="Active" && !vfAwait(val,r)) o.push(VPEND[4]);
+  return o;
 }
 function verifPage(){
   if(!D.verif) return verifOdkPage();
@@ -2032,6 +2082,13 @@ function verifPage(){
   const svc=new Map(); for(const [r] of rows) for(const s of String(val(r,"services")).split("; ")) svc.set(s,(svc.get(s)||0)+1);
   const found=N-g(emr,"Not found in EMR"), act=g(emr,"Active"), pimsBad=g(pm,"Duplicate")+g(pm,"Invalid fingerprint");
   const pimsDone=N-g(pm,"Not checked on PIMS")-g(pm,"Not recorded");
+  // complete vs pending (all four checks)
+  const PR=new Map(), PSt=new Map(), PFc=new Map(); let nComp=0;
+  for(const [r] of rows){ const why=vfPend(val,r), x=FAC[r[0]], s=x?x.state:"Other";
+    if(!PSt.has(s)) PSt.set(s,{n:0,c:0,why:new Map()}); const so=PSt.get(s); so.n++;
+    if(!PFc.has(r[0])) PFc.set(r[0],{n:0,c:0}); const fo=PFc.get(r[0]); fo.n++;
+    if(!why.length){ nComp++; so.c++; fo.c++; } else for(const w of why){ PR.set(w,(PR.get(w)||0)+1); so.why.set(w,(so.why.get(w)||0)+1); } }
+  const nPend=N-nComp;
   // by facility
   const FX=new Map(), fx=i=>{ if(!FX.has(i)) FX.set(i,{b:0,bu:0,n:0,inb:0,na:0,pb:0,pc:0,due:0,dv:0,l:0,nx:0,last:""}); return FX.get(i); };
   for(const r of base){ const o=fx(r[0]); o.b+=r[3]; o.bu+=r[4]; }
@@ -2068,6 +2125,7 @@ function verifPage(){
   if(gs.length>2&&inB>=50){ gs.sort((a,b)=>a.c-b.c); G.push({l:"info",t:`Least reached so far: <b>${esc(gs[0].l)}</b> at ${pct(gs[0].c,1)} against ${pct(cov,1)} overall (${n(gs[0].b)} in the base).`}); }
   if(V.cols.includes("sched")&&N){ const sc_=cnt("sched"), sch=g(sc_,"Scheduled (appointment that week)"), un=N-sch-g(sc_,"");
     if(un) G.push({l:"info",t:`<b>${n(un)}</b> of ${n(N)} verified clients (${pct(div(un,N),0)}) were not on a scheduled appointment that week: ${n(g(sc_,"Not scheduled: came before the appointment"))} came before it, ${n(g(sc_,"Not scheduled: came after a missed appointment"))} after a missed one${g(sc_,"No appointment date on the EMR")?`, ${n(g(sc_,"No appointment date on the EMR"))} have no date`:""}. Every visit, scheduled or not, is a chance to verify.`}); }
+  if(N&&nPend) G.push({l:nComp/N>=.8?"good":"warning",t:`<b>${n(nComp)}</b> of ${n(N)} verified clients (${pct(div(nComp,N),0)}) are completely verified; <b>${n(nPend)}</b> are pending. Main reason: ${esc(([...PR].sort((a,b)=>b[1]-a[1])[0]||[""])[0])} (${n(([...PR].sort((a,b)=>b[1]-a[1])[0]||[0,0])[1])}). Use the verified clients list (CSV) to close them.`});
   if(X.demo) G.push({l:"info",t:"Sex and age filters apply to the verified clients and the base; appointment figures follow the place filters only."});
   // ---------- hero ----------
   // the base as one bar: verified so far against where the pace should be today
@@ -2165,12 +2223,69 @@ function verifPage(){
      ${V.has_approach?hbars([...ap].filter(([k])=>k).sort((a,b)=>b[1]-a[1]).map(([k,v])=>({l:k,v,c:k==="Community"?"var(--s2)":k==="Facility"?"var(--s1)":"var(--bar-none)",txt:`<b>${n(v)}</b> · ${pct(div(v,N),0)}`})),{max:N})
        :`<div class="empty">The CDR table does not carry the facility / community field from the EMR form yet. Once it is added, this splits every figure by approach.</div>`}
      <p class="drillnote">"Came before the appointment" and "after a missed appointment" are walk-ins: clients verified on a visit that was not their scheduled refill. Appointment from the line list saved on or before the verification date.</p>`):"";
+  // complete vs pending
+  const pcol={[VPEND[0]]:"var(--bar-warning)",[VPEND[1]]:"var(--bar-critical)",[VPEND[2]]:"var(--s3)",[VPEND[3]]:"var(--s2)",[VPEND[4]]:"var(--bar-none)",[VPEND[5]]:"var(--bar-critical)"};
+  const cw_=N?nComp/N*100:0;
+  // ---------- completely verified: the four checks and the cascade (own state / facility pickers) ----------
+  const cStates=[...new Set(rows.map(([r])=>FAC[r[0]]?.state).filter(Boolean))].sort();
+  if(VCS.s&&!cStates.includes(VCS.s)){ VCS.s=""; VCS.f=""; }
+  const cFacs=[...new Set(rows.map(([r])=>FAC[r[0]]).filter(x=>x&&(!VCS.s||x.state===VCS.s)).map(x=>x.facility))].sort((a_,b_)=>a_.localeCompare(b_));
+  if(VCS.f&&!cFacs.includes(VCS.f)) VCS.f="";
+  const cRows=rows.filter(([r])=>{ const x=FAC[r[0]]; return (!VCS.s||x&&x.state===VCS.s)&&(!VCS.f||x&&x.facility===VCS.f); });
+  const cN=cRows.length, cWhere=VCS.f?esc(VCS.f):VCS.s?esc(VCS.s):"all states";
+  const nf=v=>v===""||v==null?"Not found in the EMR":v;
+  const STEPS=[
+    {l:"Unique on PIMS at verification", ok:r=>val(r,"pims")==="Unique", why:r=>{ const p=val(r,"pims"); return p==="Not recorded"?"Not checked on PIMS":p; }},
+    {l:"Print enrolled on the NDR", ok:r=>["Enrolled","NDR not joined"].includes(val(r,"ndr_bio")), why:r=>nf(val(r,"ndr_bio"))},
+    {l:"Valid print on the EMR", ok:r=>val(r,"emr_bio")==="Valid print", why:r=>nf(val(r,"emr_bio"))},
+    {l:"Active on the EMR", ok:r=>val(r,"emr")==="Active"||vfAwait(val,r), why:r=>val(r,"emr")==="IIT / LTFU"?"IIT on a line list after the visit (EMR not updated)":(V.cols.includes("out_when")&&val(r,"out_when")?`${val(r,"emr")} ${val(r,"out_when").toLowerCase()}`:val(r,"emr"))}];
+  let pool=cRows.map(([r])=>r); const cas=[{l:"Verified on the EMR module",n:cN}];
+  for(const st_ of STEPS){ const keep=[], drop=new Map(); for(const r of pool){ if(st_.ok(r)) keep.push(r); else { const w=st_.why(r); drop.set(w,(drop.get(w)||0)+1); } } cas.push({l:st_.l,n:keep.length,drop}); pool=keep; }
+  const cOpt=(id,all,list,cur)=>`<select id="${id}"><option value="">${all}</option>${list.map(v=>`<option value="${esc(v)}"${cur===v?" selected":""}>${esc(v)}</option>`).join("")}</select>`;
+  const pillars=[
+    ["1","Unique on PIMS","The PIMS check done at verification returned Unique (not duplicate, not invalid, and the check was done).","EMR verification module: PIMS outcome (CDR client_verification)"],
+    ["2","Enrolled on the NDR","The client's fingerprint status on the NDR is ENROLLED.",`NDR PBS line list (latest NDR file)`],
+    ["3","Valid print on the EMR","The EMR records a valid biometric capture for the client.",`EMR line list of ${fmtDate(V.linelist_as_of)} (CDR linelist_flat)`],
+    ["4","Active on the EMR","The client's ART status on the EMR is Active.",`EMR line list of ${fmtDate(V.linelist_as_of)} (CDR linelist_flat)`]];
+  const compl=panel("Completely verified or pending",`SPEED working definition (not a CDC definition): completely verified = all four checks pass; otherwise pending · ${cWhere}`,
+    `<div class="vf-pillars">${pillars.map(([k,t,d,src])=>`<div class="vf-pil"><span class="vf-pn">${k}</span><b>${t}</b><p>${d}</p><small>Source: ${src}</small></div>`).join("")}</div>
+     <div class="vf-pick" style="margin-top:14px"><label>State${cOpt("vcs-state","All states",cStates,VCS.s)}</label><label>Facility${cOpt("vcs-fac","All facilities"+(VCS.s?" in "+esc(VCS.s):""),cFacs,VCS.f)}</label>
+       <span class="vf-cnt">${n(cN)} verified clients · ${cWhere}</span></div>
+     ${cN?`<div class="vf-cas">${cas.map((z,k)=>{ const w=div(z.n,cN)*100, last=k===cas.length-1, prev=k?cas[k-1].n:cN, lost=prev-z.n;
+        return `<div class="vf-cs${last?" vf-done":""}"><div class="vf-cl"><span class="vf-ck">${k?`Check ${k}`:"Start"}</span><b>${esc(z.l)}</b>${last?`<em>= completely verified</em>`:""}</div>
+          <div class="vf-cb"><span style="width:${Math.max(w,z.n?1.5:0)}%"></span></div>
+          <div class="vf-cv"><b>${n(z.n)}</b> ${pct(div(z.n,cN),0)}</div>
+          ${k&&lost?`<div class="vf-cd">− ${n(lost)} drop out: ${[...z.drop].sort((a_,b_)=>b_[1]-a_[1]).map(([w_,v_])=>`${esc(w_)} ${n(v_)}`).join(" · ")}</div>`:""}</div>`; }).join("")}</div>
+       <div class="pv-chips" style="margin-top:10px"><span><b>${n(cas.at(-1).n)}</b>completely verified (${pct(div(cas.at(-1).n,cN),0)})</span><span><b>${n(cN-cas.at(-1).n)}</b>pending</span>${(()=>{ const aw=pool.filter(r=>vfAwait(val,r)).length; return aw?`<span><b>${n(aw)}</b>of the complete were IIT on the line list of ${fmtDate(V.linelist_as_of)} and verified after it: counted Active, to confirm on the next line list</span>`:""; })()}</div>`:`<div class="empty">No verified clients for this selection.</div>`}
+     <p class="drillnote">Read top to bottom: each check keeps the clients who pass it and the ones before it; the line under each step says how many dropped out there and why. A client who fails several checks is counted once, at the first check they fail. "Active on the EMR" uses the line list of ${fmtDate(V.linelist_as_of)}: clients who were IIT then may turn Active at the next one. The verified clients list (CSV) has each client's status and what is pending.</p>`);
   // contribution: each state's and facility's share of all verified clients
   const cS=[...SX].filter(([,o])=>o.n).sort((a,b)=>b[1].n-a[1].n), cF=facs.filter(x=>x.o.n).sort((a,b)=>b.o.n-a.o.n);
+  const SCOL=["var(--s1)","var(--s3)","var(--s2)","var(--bar-exceeds)","var(--bar-warning)"];
+  let cum_=0; const cRank=cF.map((x,k)=>{ cum_+=x.o.n; const pc=PFc.get(x.i); return {...x,k:k+1,sh:div(x.o.n,N),cu:div(cum_,N),pc,cp:pc?div(pc.c,pc.n):null}; });
+  const top10=cRank.slice(0,10).reduce((s_,x)=>s_+x.o.n,0), half=cRank.findIndex(x=>x.cu>=.5)+1;
+  const fMax=Math.max(1,...cF.map(x=>x.o.n));
   const contrib=panel("Who is contributing",`Share of the ${n(N)} verified clients by state and by facility`,
-    `<div class="grid g2"><div><h3 class="minih">By state</h3>${hbars(cS.map(([s,o])=>({l:s,v:o.n,c:"var(--s1)",txt:`<b>${n(o.n)}</b> · ${pct(div(o.n,N),0)} of all · coverage ${pctS(div(o.inb,o.b))}`})),{max:Math.max(1,...cS.map(([,o])=>o.n))})}</div>
-      <div><h3 class="minih">By facility (${n(cF.length)} of ${n(withBase)} started)</h3>${hbars(cF.slice(0,15).map(x=>({l:x.f,v:x.o.n,c:"var(--s3)",txt:`<b>${n(x.o.n)}</b> · ${pct(div(x.o.n,N),0)} · ${esc(x.s)}`})),{max:Math.max(1,...cF.map(x=>x.o.n))})}
-      ${cF.length>15?`<p class="drillnote">Top 15 shown; all facilities in the table below.</p>`:""}</div></div>`);
+    `<h3 class="minih">By state</h3>
+     <div class="vf-comp">${cS.map(([s_,o],k)=>`<span style="width:${div(o.n,N)*100}%;background:${SCOL[k%SCOL.length]}" title="${esc(s_)}: ${n(o.n)}">${div(o.n,N)>=.12?`${esc(s_)} ${pct(div(o.n,N),0)}`:""}</span>`).join("")}</div>
+     <div class="tw"><table><thead><tr><th>State</th><th class="n">Verified</th><th class="n">Share of all</th><th class="n">Coverage of the base</th><th class="n">Facilities started</th><th class="n">% complete</th></tr></thead><tbody>
+      ${cS.map(([s_,o],k)=>{ const ps=PSt.get(s_); return `<tr><td><i class="vf-dot" style="background:${SCOL[k%SCOL.length]}"></i>${esc(s_)}</td><td class="n"><b>${n(o.n)}</b></td><td class="n">${pct(div(o.n,N),0)}</td><td class="n">${pctS(div(o.inb,o.b))}</td><td class="n">${n(o.st)} of ${n(o.fac)}</td><td class="n">${ps?pct(div(ps.c,ps.n),0):"—"}</td></tr>`; }).join("")}</tbody></table></div>
+     <h3 class="minih" style="margin-top:14px">By facility: ${n(cF.length)} of ${n(withBase)} started</h3>
+     <div class="pv-chips"><span><b>${pct(div(top10,N),0)}</b>of all verified come from the top ${n(Math.min(10,cF.length))} facilities</span>${half>0?`<span><b>${n(half)}</b>facilit${half>1?"ies":"y"} give half of all verified</span>`:""}<span><b>${n(withBase-cF.length)}</b>facilities not started</span></div>
+     <div class="tw vf-rank"><table><thead><tr><th class="n">#</th><th>Facility</th><th>State</th><th>Verified</th><th class="n">Share of all</th><th class="n">Complete</th><th class="n">Pending</th><th class="n">% complete</th></tr></thead><tbody>
+      ${cRank.map(x=>`<tr><td class="n">${x.k}</td><td class="vf-rf">${esc(x.f)}</td><td>${esc(x.s)}</td><td class="vf-rv"><span class="vf-mini"><span style="width:${x.o.n/fMax*100}%;background:var(--s3)"></span></span><b>${n(x.o.n)}</b></td><td class="n">${pct(x.sh,0)}</td><td class="n">${n(x.pc?x.pc.c:0)}</td><td class="n">${n(x.pc?x.pc.n-x.pc.c:x.o.n)}</td><td class="n">${x.cp==null?"—":pct(x.cp,0)}</td></tr>`).join("")}</tbody></table></div>`);
+  const OW=["On or after the verification day","1–7 days before verification","8–30 days before verification","Over 30 days before verification","Before the exercise started","No outcome date on the EMR"];
+  const owc={[OW[0]]:"var(--bar-good)",[OW[1]]:"var(--bar-warning)",[OW[2]]:"var(--bar-warning)",[OW[3]]:"var(--bar-critical)",[OW[4]]:"var(--bar-critical)",[OW[5]]:"var(--bar-none)"};
+  const hasOW=V.cols.includes("out_when"), owM=hasOW?cnt("out_when"):new Map(), owN=OW.reduce((a_,k)=>a_+g(owM,k),0);
+  const owF=new Map(); if(hasOW) for(const [r] of rows){ const w=val(r,"out_when"); if(!w||w===OW[0]) continue; const x=FAC[r[0]], k=x?x.facility+" · "+x.state:"Not recognised"; owF.set(k,(owF.get(k)||0)+1); }
+  const outp=hasOW&&owN?panel("Transferred out, dead or stopped: when it was recorded",`${n(owN)} verified clients are not Active on the EMR for one of these reasons. A transfer on or after the verification day is expected; one recorded before the visit, above all before the exercise started, needs checking`,
+    (()=>{ const ok=g(owM,OW[0]), bad=OW.slice(1,5).reduce((a_,k)=>a_+g(owM,k),0), nod=g(owM,OW[5]);
+      const tl=[OW[4],OW[3],OW[2],OW[1],OW[0]], tlab={[OW[4]]:"Before the exercise",[OW[3]]:"Over 30 days before",[OW[2]]:"8–30 days before",[OW[1]]:"1–7 days before",[OW[0]]:"Verification day or after"};
+      return `<div class="pv-chips"><span style="border-color:var(--bar-good)"><b>${n(ok)}</b>OK: recorded on or after the verification day</span><span style="border-color:var(--bar-critical)"><b>${n(bad)}</b>To check: recorded before the verification day</span>${nod?`<span><b>${n(nod)}</b>no outcome date</span>`:""}</div>
+      <h3 class="minih">When the outcome was recorded, against the verification day</h3>
+      <div class="vf-tl">${tl.map(k=>`<div class="vf-tlc${k===OW[0]?" ok":""}" style="--c:${owc[k]}"><b>${n(g(owM,k))}</b><span>${tlab[k]}</span><i>${k===OW[0]?"OK":"Check"}</i></div>`).join("")}</div>
+      <p class="drillnote" style="margin-top:4px">Read left to right: the further left, the longer the client had left before being verified.</p>`; })()
+    +(owF.size?`<h3 class="minih" style="margin-top:10px">To check, by facility (outcome recorded before the verification day)</h3><div class="tw"><table><thead><tr><th>Facility</th><th class="n">Clients</th></tr></thead><tbody>${[...owF].sort((a_,b_)=>b_[1]-a_[1]).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${n(v)}</td></tr>`).join("")}</tbody></table></div>`:"")
+    +`<p class="drillnote">Outcome date from the EMR line list of ${fmtDate(V.linelist_as_of)}. A client verified after being transferred out, dead or stopped for some time is either a wrong ID on the module, a client who came back without the EMR being updated, or a record to correct. The verified clients list (CSV) has each client's outcome date.</p>`):"";
   const integ=panel("Record checks","What the EMR shows for each verified client",
     `<h3 class="minih">ART status on the EMR</h3>${bars(emr,N,["Active","IIT / LTFU","Transferred out","Discontinued","Dead","No status","Not found in EMR"])}
      <h3 class="minih">In the ${esc(blab)}</h3>${bars(bs,found,["In the Q4 TX_CURR (unique)","In the Q4 TX_CURR","Not in the Q4 TX_CURR"])}
@@ -2186,9 +2301,9 @@ function verifPage(){
   // ---------- facilities ----------
   const sortF=facs.filter(x=>x.o.b||x.o.n).sort((a,b)=>a.s.localeCompare(b.s)||(a.c??-1)-(b.c??-1)||b.o.b-a.o.b);
   const days_=d=>d?Math.round((tE-dOf(d))/DAY):null;
-  const fRow=({o,lg,f,c})=>{ const dd=days_(o.last), ns=!o.n&&o.b, cw_=c==null?0:Math.min(100,Math.max(c>0?3:0,c*100));
+  const fRow=({i,o,lg,f,c})=>{ const pc=PFc.get(i); const dd=days_(o.last), ns=!o.n&&o.b, cw_=c==null?0:Math.min(100,Math.max(c>0?3:0,c*100));
     return `<tr${ns?' class="vf-none"':""}><td class="vf-fn"><b>${esc(f)}</b><small>${esc(String(lg).replace(/^[a-z]{2} /,""))}${ns?' <span class="vf-tag">not started</span>':""}</small></td>
-      <td class="n">${n(o.b)}</td><td class="n">${n(o.n)}</td>
+      <td class="n">${n(o.b)}</td><td class="n">${n(o.n)}</td><td class="n">${pc?`${n(pc.c)} <small>(${pct(div(pc.c,pc.n),0)})</small>`:"—"}</td>
       <td class="vf-cov"><span class="vf-mini"><span style="width:${cw_}%"></span></span><b>${c==null?"—":pctS(c)}</b></td>
       <td class="n">${n(o.due)}</td><td class="n">${o.due?pct(div(o.dv,o.due),0):"—"}</td>
       <td class="n">${n(o.nx)}</td><td class="n">${o.l?`<b class="vf-bad">${n(o.l)}</b>`:"0"}</td>
@@ -2208,15 +2323,15 @@ function verifPage(){
       <li><b>This week</b>: clients with a pharmacy appointment this week, and the share of them verified.</li>
       <li><b>Due in 3 weeks</b>: appointments coming up, not yet verified (send the <i>Due soon</i> list). <b>Missed</b>: came for a pickup but not verified.</li>
       <li><b>To check</b>: verified clients not Active / not found on the EMR, and PIMS duplicate or invalid print.</li></ul>
-    ${tPick}<div class="tw vf-fac"><table><thead><tr><th class="vf-fn" rowspan="2">Facility</th><th class="n" rowspan="2">Base</th><th class="n" rowspan="2">Verified</th><th rowspan="2">Coverage</th><th class="vf-grp" colspan="2">This week</th><th class="vf-grp" colspan="2">Follow up</th><th class="vf-grp" colspan="2">To check</th><th class="n" rowspan="2">Last verified</th></tr>
+    ${tPick}<div class="tw vf-fac"><table><thead><tr><th class="vf-fn" rowspan="2">Facility</th><th class="n" rowspan="2">Base</th><th class="n" rowspan="2">Verified</th><th class="n" rowspan="2">Complete</th><th rowspan="2">Coverage</th><th class="vf-grp" colspan="2">This week</th><th class="vf-grp" colspan="2">Follow up</th><th class="vf-grp" colspan="2">To check</th><th class="n" rowspan="2">Last verified</th></tr>
       <tr><th class="n">Due</th><th class="n">% verified</th><th class="n">Due in 3 weeks</th><th class="n">Missed</th><th class="n">Not active</th><th class="n">PIMS dup.</th></tr></thead><tbody>
      ${[...fByS].map(([s,L])=>{ const sb=L.reduce((a,x)=>a+x.o.b,0), si=L.reduce((a,x)=>a+x.o.inb,0), sn=L.filter(x=>x.o.b&&!x.o.n).length;
-        return `<tr class="vf-st"><td class="vf-fn">${esc(s||"Other")}</td><td colspan="10">${n(L.length)} facilities · ${n(si)} of ${n(sb)} verified (${pctS(div(si,sb))}) · ${n(sn)} not started</td></tr>`+L.map(fRow).join(""); }).join("")}
+        return `<tr class="vf-st"><td class="vf-fn">${esc(s||"Other")}</td><td colspan="11">${n(L.length)} facilities · ${n(si)} of ${n(sb)} verified (${pctS(div(si,sb))}) · ${n(sn)} not started</td></tr>`+L.map(fRow).join(""); }).join("")}
      </tbody></table></div>`);
   const dl=!(D.meta.archived||D.meta.shared)?`<div class="dimbar" style="margin:10px 0 4px"><span class="drillnote" style="margin:0">Client lists for the facilities (IDs only, this view's filters).</span>
      <button class="reset" data-vcsv="v" style="margin-left:auto">Verified clients (CSV)</button><button class="reset" data-vcsv="n">Due soon, not verified (CSV)</button><button class="reset" data-vcsv="l">Came, not verified (CSV)</button></div>`:"";
   const src=`<p class="drillnote">Source: ${esc(V.source)}, refreshed every two hours, read at the last dashboard update · latest verification ${esc(fmtDate(V.latest||end))} · EMR line list of ${esc(fmtDate(V.linelist_as_of))} · base = Active on the quarter-end line list (unique = counted in TX_CURR_Unique)${V.unmatched?.length?` · not found in the EMR: ${esc(V.unmatched.slice(0,5).map(u=>u.join(" / ")).join("; "))}`:""}</p>`;
-  return hero+src+guide+dl+contrib+`<div class="grid g2">${pace}${road}</div>`+how_+appt+stp+bio+`<div class="grid g2">${who}${svcp}</div>`+integ+fac+odk;
+  return `<div class="vf-page">`+hero+src+guide+dl+compl+contrib+`<div class="grid g2">${pace}${road}</div>`+how_+appt+stp+bio+`<div class="grid g2">${who}${svcp}</div>`+integ+outp+fac+odk+`</div>`;
 }
 async function vCsv(btn){
   if(MAN && MAN.parts.verif && PART.verif!=="ready"){ btn.disabled=true; const t=btn.textContent; btn.textContent="Preparing…";
@@ -2227,13 +2342,13 @@ async function vCsv(btn){
   const {V,rows,left,next,val}=X, q=s=>`"${String(s??"").replaceAll('"','""')}"`, fc=i=>i<0?{state:"",lga:"",facility:""}:FAC[i], k=btn.dataset.vcsv;
   let head, lines;
   if(k==="v"){
-    head=["State","LGA","Facility","PepID","Hospital number","DATIM code","Sex","Age band","Verification date","Outcome","Services","Appointment at verification","Facility / community","Biometrics: PIMS check","Biometrics: NDR print status","Biometrics: EMR print","EMR status","In the base","EMR pickup","On ODK","Matched by","To check"];
+    head=["State","LGA","Facility","PepID","Hospital number","DATIM code","Sex","Age band","Verification date","Outcome","Services","Appointment at verification","Facility / community","Verification status","Pending because","Biometrics: PIMS check","Biometrics: NDR print status","Biometrics: EMR print","EMR status","EMR outcome date","Outcome recorded","In the base","EMR pickup","On ODK","Matched by","To check"];
     lines=rows.map(([r,j])=>{ const f=fc(r[0]), id=VI.rows[j]||[], chk=[], s=val(r,"emr");
       if(s==="Not found in EMR") chk.push("not found in the EMR line list"); else { if(s!=="Active") chk.push("not active on the EMR"); if(val(r,"emr_bio")!=="Valid print") chk.push("no valid print on the EMR");
         if(!["Enrolled","NDR not joined"].includes(val(r,"ndr_bio"))) chk.push("not enrolled on the NDR"); if(String(val(r,"visit")).startsWith("No pickup")) chk.push("EMR does not show the visit"); }
       const p=val(r,"pims"); if(p==="Duplicate"||p==="Invalid fingerprint") chk.push("PIMS "+p.toLowerCase()); if(p==="Not checked on PIMS"||p==="Not recorded") chk.push("not checked on PIMS");
-      const has=k=>V.cols.includes(k);
-      return [f.state,f.lga,f.facility,id[0],id[1],id[2],DM.sex[r[1]],AGE[r[2]],r[3],val(r,"status"),val(r,"services"),has("sched")?val(r,"sched"):"",has("approach")?val(r,"approach"):"",p,val(r,"ndr_bio"),val(r,"emr_bio"),s,val(r,"base"),val(r,"visit"),val(r,"odk"),val(r,"match"),chk.join("; ")].map(q).join(","); });
+      const has=k=>V.cols.includes(k); let pw;
+      return [f.state,f.lga,f.facility,id[0],id[1],id[2],DM.sex[r[1]],AGE[r[2]],r[3],val(r,"status"),val(r,"services"),has("sched")?val(r,"sched"):"",has("approach")?val(r,"approach"):"",(pw=vfPend(val,r)).length?"Pending":"Complete",pw.join("; "),p,val(r,"ndr_bio"),val(r,"emr_bio"),s,has("out_date")?val(r,"out_date"):"",has("out_when")?val(r,"out_when"):"",val(r,"base"),val(r,"visit"),val(r,"odk"),val(r,"match"),chk.join("; ")].map(q).join(","); });
   } else {
     const L=k==="l"?left:next, ids=k==="l"?(VI.left||[]):(VI.next||[]);
     head=["State","LGA","Facility","DATIM code","PepID","Hospital number","Sex","Age band",k==="l"?"Last pickup (EMR)":"Next appointment (EMR)","Biometrics: EMR print","Biometrics: NDR print status","In the base"];
@@ -4479,6 +4594,8 @@ document.addEventListener("change", e=>{
   else if(id==="f-fac"){F.fac=e.target.value; if(F.fac){const x=FAC.find(f=>f.facility===F.fac); F.state=x.state; F.lga=x.lga;}}
   else if(id==="vft-state"){ VFT.s=e.target.value; VFT.f=""; }
   else if(id==="vft-fac") VFT.f=e.target.value;
+  else if(id==="vcs-state"){ VCS.s=e.target.value; VCS.f=""; }
+  else if(id==="vcs-fac") VCS.f=e.target.value;
   else if(id==="f-age") F.age=e.target.value;
   else if(e.target.dataset.pdimsel){ const st=PIVOT[e.target.dataset.pdimsel]; st.dim=e.target.value; st.sort=null; }
   else if(e.target.dataset.pscope==="state"){ F.state=e.target.value; F.lga=""; F.fac=""; }
