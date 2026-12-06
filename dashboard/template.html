@@ -443,6 +443,10 @@ footer{color:var(--ink-3);font-size:14px;max-width:1360px;margin:0 auto;padding:
 .vf-key .k-v{background:#5FD39A}.vf-key .k-r{background:rgba(255,255,255,.22)}.vf-key .k-m{width:0;border-left:2px dashed #fff;border-radius:0}
 .vf-page{min-width:0;width:100%;max-width:100%;display:flex;flex-direction:column;gap:inherit}
 .vf-page>*,.vf-page .grid>*,.vf-page section{min-width:0}
+.vf-ref{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:6px 0 10px}
+.vf-ref button{font:inherit;font-weight:600;padding:7px 14px;border-radius:9px;border:1px solid var(--bar-good);background:var(--bar-good);color:#fff;cursor:pointer}
+.vf-ref button:disabled{opacity:.6;cursor:wait}
+.vf-ref span{font-size:.85em;min-width:0;overflow-wrap:anywhere}.vf-ref span.bad{color:var(--bar-critical)}.vf-ref span.good{color:var(--bar-good)}
 .vf-tl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:6px 0}
 .vf-tlc{border-top:5px solid var(--c);background:var(--card2,rgba(127,127,127,.06));border-radius:8px;padding:8px 6px;text-align:center;min-width:0}
 .vf-tlc b{display:block;font-size:1.35em}.vf-tlc span{display:block;font-size:.8em;line-height:1.25;overflow-wrap:anywhere}
@@ -2007,6 +2011,28 @@ function txNewCascade(v){
    Fetched only when the button is clicked (a live build keeps it in its own part). */
 let TXC = D.txn_clients || {cols:[], rows:[], dict:{}};
 const txv = (r,c) => { const v=r[3+TXC.cols.indexOf(c)]; return TXC.dict&&TXC.dict[c] ? TXC.dict[c][v] : v; };
+/* Local server only: one click pulls the latest verification records from the CDR, rebuilds and publishes */
+const VLOCAL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && location.protocol!=="file:";
+const VREFS={state:"",msg:"",timer:0};
+function vfRefShow(){ const b=document.getElementById("vf-refresh"), m=document.getElementById("vf-ref-msg");
+  if(b){ b.disabled=VREFS.state==="running"; b.textContent=VREFS.state==="running"?"Updating…":"↻ Pull latest and publish to eboard"; }
+  if(m){ m.textContent=VREFS.msg; m.className=VREFS.state==="failed"?"bad":VREFS.state==="done"?"good":""; } }
+async function vfRefPoll(){ clearTimeout(VREFS.timer);
+  try{ const r=await fetch("/verif/refresh",{cache:"no-store",credentials:"same-origin"}); if(!r.ok) throw 0; const j=await r.json();
+    VREFS.state=j.state; const last=(j.log||[]).slice(-1)[0]||"";
+    VREFS.msg=j.state==="running"?`Started ${j.started}: ${last.trim()}`:j.state==="done"?`Done at ${new Date().toTimeString().slice(0,5)}: local updated and sent to eboard (eboard can take up to an hour). Reloading…`:j.state==="failed"?`Did not finish: ${last.trim()}`:"";
+    vfRefShow();
+    if(j.state==="running") VREFS.timer=setTimeout(vfRefPoll,4000);
+    else if(j.state==="done" && VREFS.watching){ VREFS.watching=false; setTimeout(()=>location.reload(),3000); }
+  }catch(e){ VREFS.state="failed"; VREFS.msg="The local server did not answer. Is it running?"; vfRefShow(); } }
+async function vfRefresh(){ if(VREFS.state==="running") return;
+  VREFS.state="running"; VREFS.msg="Starting…"; VREFS.watching=true; vfRefShow();
+  try{ const r=await fetch("/verif/refresh",{method:"POST",credentials:"same-origin"});
+    if(r.status===403){ VREFS.state="failed"; VREFS.msg="Only available on this computer's own dashboard (localhost)."; vfRefShow(); return; }
+  }catch(e){}
+  vfRefPoll(); }
+if(VLOCAL) setTimeout(()=>fetch("/verif/refresh",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{ if(j&&j.state==="running"){ VREFS.watching=true; vfRefPoll(); } }).catch(()=>{}),1500);
+
 /* ---------- Client verification (CDC re-verification) from the EMR verification module ----------
    D.verif (v 2): rows = one per client verified on the EMR [facility, sex, age, date, status, services, pims, emr, emr_bio,
    ndr_bio, base, visit, odk, match] (categories via dict, no IDs); base = last quarter's TX_CURR [facility, sex, age, active,
@@ -2140,7 +2166,7 @@ function verifPage(){
       <div class="vf-scale"><span>0</span><span>25%</span><span>50%</span><span>75%</span><span>100% = ${n(B)}</span></div>
       <div class="vf-key"><span><i class="k-v"></i>Verified: ${n(inB)}</span><span><i class="k-r"></i>Still to verify: ${n(Math.max(0,B-inB))}</span><span><i class="k-m"></i>Where we should be today to finish by ${vfWk(iso(qEnd))}</span></div>
     </div>`;
-  const hero=`<section class="pg-hero vf-hero"><h2>Client verification</h2>
+  const hero=`<section class="pg-hero vf-hero"><h2>Client verification</h2>${VLOCAL?`<div class="vf-ref"><button type="button" id="vf-refresh" ${VREFS.state==="running"?"disabled":""}>${VREFS.state==="running"?"Updating…":"↻ Pull latest and publish to eboard"}</button><span id="vf-ref-msg">${esc(VREFS.msg||"")}</span></div>`:""}
     <p class="pv-sub">CDC re-verification · clients verified on the EMR module, measured against the ${esc(blab)} · ${esc(fmtDate(V.start))} to ${esc(fmtDate(end))}</p>
     ${baseBar}
     <div class="pv-big">
@@ -4618,6 +4644,7 @@ document.addEventListener("click", e=>{
   const pcsvB=e.target.closest("[data-pcsv]"); if(pcsvB){ pivotCsv(pcsvB.dataset.pcsv); return; }
   const txcB=e.target.closest("[data-txncsv]"); if(txcB){ txnCsv(txcB); return; }
   const vfB=e.target.closest("[data-verifcsv]"); if(vfB){ verifCsv(vfB); return; }
+  if(e.target.closest("#vf-refresh")){ vfRefresh(); return; }
   const vcB=e.target.closest("[data-vcsv]"); if(vcB){ vCsv(vcB); return; }
   const vgB=e.target.closest("[data-vfg]"); if(vgB){ VFG=vgB.dataset.vfg; render(); return; }
   const bk=e.target.closest("[data-back]"); if(bk){const b=bk.dataset.back;

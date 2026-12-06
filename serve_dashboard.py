@@ -58,6 +58,35 @@ PARTNER_EMAILS = {k.lower(): n for k, n in (ACCESS.get("partner_emails") or {}).
 SESSION_SECONDS = int(ACCESS.get("session_minutes", 30)) * 60
 LIVE_EMAILS = {e.lower() for e in ACCESS.get("live_emails") or []}       # optional: narrows Live data entry further
 UNITS = ["CSU", "Lab", "PSCM", "SI", "HSS/CQI", "PCS/VP", "Comms/IT", "Admin", "Programs", "Mgt", "Prevention"]
+
+# Verification "Refresh and publish" button: only on this computer's own server (127.0.0.1, not --lan,
+# not behind a proxy). One job at a time; its output goes to logs/verif_refresh.log.
+LOCAL_ONLY = "--lan" not in sys.argv
+VREF = {"proc": None, "started": None}
+VREF_LOG = LOGS / "verif_refresh.log"
+
+
+def vref_status() -> dict:
+    p = VREF["proc"]
+    lines = VREF_LOG.read_text(encoding="utf-8", errors="ignore").splitlines() if VREF_LOG.exists() else []
+    state = "idle" if p is None else ("running" if p.poll() is None else ("done" if p.returncode == 0 else "failed"))
+    return {"state": state, "started": VREF["started"], "log": [l for l in lines if l.strip()][-6:]}
+
+
+def vref_start() -> bool:
+    import subprocess
+    p = VREF["proc"]
+    if p is not None and p.poll() is None:
+        return False
+    LOGS.mkdir(parents=True, exist_ok=True)
+    py = Path(sys.executable)
+    py = py.with_name("python.exe") if py.name.lower() == "pythonw.exe" else py
+    log = open(VREF_LOG, "w", encoding="utf-8")
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    VREF["proc"] = subprocess.Popen([str(py), "-u", str(ROOT / "scripts" / "refresh_verification.py"), "--publish"],
+                                    cwd=str(ROOT), stdout=log, stderr=subprocess.STDOUT, creationflags=flags)
+    VREF["started"] = dt.datetime.now().strftime("%H:%M")
+    return True
 USERS_FILE = ROOT / "data" / "users.json"
 _USERS_LOCK = threading.Lock()
 COOKIE = "speed_s2"          # renamed so sessions from before the 30-minute rule end
@@ -243,6 +272,9 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         secure = "; Secure" if self.headers.get("X-Forwarded-Proto", "") == "https" else ""
         return f"{COOKIE}={sign(addr)}; Path=/; Max-Age={SESSION_SECONDS}; HttpOnly; SameSite=Lax{secure}"
 
+    def _local(self) -> bool:
+        return LOCAL_ONLY and self.client_address[0] == "127.0.0.1" and not self.headers.get("X-Forwarded-For")
+
     def _route(self) -> str:
         return urllib.parse.urlsplit(self.path).path
 
@@ -256,6 +288,11 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
             self.send_header("Set-Cookie", self._session_cookie(addr))
             self.send_header("Content-Length", "0")
             return self.end_headers()
+        if self._route() == "/verif/refresh":         # Verification page button (this computer only)
+            if not (self._local() and self._user()):
+                return self.send_error(403)
+            started = vref_start()
+            return self._page(json.dumps({"started": started, **vref_status()}), 202 if started else 409, "application/json")
         if self._route() != "/login":
             return self.send_error(404)
         n = min(int(self.headers.get("Content-Length") or 0), 4096)
@@ -367,6 +404,12 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
             return True
         if route == "/reports/trm":             # built when asked for, one at a time, kept for this build
             self._trm(user)
+            return True
+        if route == "/verif/refresh":
+            if not self._local():
+                self.send_error(404)
+            else:
+                self._page(json.dumps(vref_status()), ctype="application/json")
             return True
         if route == "/whoami":
             p = users().get(user, {})
