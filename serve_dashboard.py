@@ -411,6 +411,11 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
             else:
                 self._page(json.dumps(vref_status()), ctype="application/json")
             return True
+        if route.rsplit("/", 1)[-1].startswith("dq.json"):      # SI data quality checker: SI staff only
+            if users().get(user, {}).get("unit") != "SI":
+                self.send_error(403)
+                return True
+            return False
         if route == "/whoami":
             p = users().get(user, {})
             self._page(json.dumps({"email": user, "name": p.get("first_name") or first_name(user), "unit": p.get("unit", "")}), ctype="application/json")

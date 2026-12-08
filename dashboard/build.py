@@ -159,6 +159,9 @@ def read_page_data(html: str, base_dir: Path | None = None) -> dict:
             else:
                 data.update(part)
         data["cube"] = {"dims": data["cube"]["dims"], "rows": [list(r) for r in zip(*cols)]}
+        dqf = Path(base_dir or ".") / "dq.json"
+        if dqf.is_file():
+            data["dq"] = json.loads(dqf.read_bytes())
         return data
     if '<script id="speed-data" type="application/json">' in html:
         i = html.index('<script id="speed-data" type="application/json">') + len('<script id="speed-data" type="application/json">')
@@ -190,9 +193,22 @@ def build_shared(data: dict, out_dir: Path, split: bool = False) -> Path:
     return build(without_clients(data, shared=True), out_dir, split=split)
 
 
+def _write_dq(dq: dict | None, out_dir: Path) -> None:
+    """The SI data quality checker beside the page (dq.json + .gz); the server sends it to SI staff only."""
+    if dq is None:
+        return
+    raw = json.dumps(dq, default=str, separators=(",", ":")).encode("utf-8")
+    for f, body in (("dq.json", raw), ("dq.json.gz", gzip.compress(raw, compresslevel=9, mtime=0))):
+        tmp = out_dir / (f + ".tmp")
+        tmp.write_bytes(body)
+        os.replace(tmp, out_dir / f)
+
+
 def build(data: dict, out_dir: Path | None = None, archive_dir: Path | None = None, split: bool = False) -> Path:
     out_dir = Path(out_dir or HERE / "out")
     out_dir.mkdir(parents=True, exist_ok=True)
+    _write_dq(data.get("dq"), out_dir)
+    data = {k: v for k, v in data.items() if k != "dq"}     # never inside the page: served to SI staff only
     if split:          # small page + data files fetched on demand (the data folder is swapped in before the page)
         html = _render({"manifest": _write_split(data, out_dir)})
     else:

@@ -443,9 +443,26 @@ def read_flat(eng, pg: dict, lc: dict) -> pd.DataFrame:
     if latest is not None and latest.exists() and need == periods[-1:] and "--refresh-cdr" not in sys.argv:   # --refresh-cdr: read it again
         import pyarrow.parquet as pq_
         have = {c.lower() for c in pq_.read_schema(latest).names}
-        if {c.lower() for c in cols} <= have | {"ndr_unique"}:
+        # a re-upload into the same period (e.g. a state reloads its week) changes the row count: read it again
+        side = latest.with_suffix(".cdr_rows")
+        with eng.connect() as con:
+            n_cdr = int(con.execute(text(f'SELECT count(*) FROM "{pg["schema"]}"."{pg["tables"]["linelist"]}" WHERE "{pc}" = :p'),
+                                    {"p": periods[-1]}).scalar() or 0)
+        if not side.exists():
+            side.write_text(str(n_cdr))
+        changed = side.read_text().strip() != str(n_cdr)
+        if {c.lower() for c in cols} <= have | {"ndr_unique"} and not changed:
             print(f"  linelist_flat periods: {', '.join(periods)}; newest ({periods[-1]}) unchanged since it was saved: using the saved copy")
             return legacy_linelist(pd.read_parquet(latest))
+        if changed:
+            print(f"  linelist_flat {periods[-1]}: {side.read_text().strip()} rows when saved, {n_cdr:,} now (re-uploaded): reading it again")
+            latest.unlink(missing_ok=True)          # so the fresh copy is saved and the data quality check compares it
+            side.write_text(str(n_cdr))
+    if periods:            # row count of the newest period as read now: the next run re-reads it if a re-upload changes it
+        with eng.connect() as con:
+            n_now = con.execute(text(f'SELECT count(*) FROM "{pg["schema"]}"."{pg["tables"]["linelist"]}" WHERE "{pc}" = :p'), {"p": periods[-1]}).scalar()
+        SOURCES.mkdir(parents=True, exist_ok=True)
+        (SOURCES / f"linelist_{periods[-1]}.cdr_rows").write_text(str(int(n_now or 0)))
     print(f"  linelist_flat periods: {', '.join(periods)}; reading {', '.join(need)}")
     return pd.concat([read_pg_table(eng, pg["schema"], pg["tables"]["linelist"], columns=cols, where=f"\"{pc}\" = '{p}'",
                                     page=int(pg.get("page_rows", 5000)))
@@ -768,6 +785,17 @@ def finish(cfg, weekly, monthly, linelist, pbs, manual, master, as_of, demo, pre
             except Exception as e:                 # a bad export must not stop the update
                 print(f"  WARNING verification export not read ({f.name}): {type(e).__name__}: {e}")
     # demo builds never touch live\ (the served dashboard) or archive\
+    if not demo:          # SI data quality checker: newest EMR line list against the one before (live/dq.json, SI only)
+        try:
+            from kpi import dq as dq_
+            r_ = dq_.build(SOURCES, str((cfg.get("verification") or {}).get("base_linelist", "")))
+            if r_:
+                data["dq"] = r_
+                bad_ = [f for f in r_["facilities"] if f[-1] not in ("OK", "New in this upload")]
+                print(f"  data quality: line list {r_['cur']} vs {r_['prev']}: {len(bad_)} facilit{'y' if len(bad_) == 1 else 'ies'} flagged, "
+                      f"{r_['gone']:,} clients dropped, {len(r_['bad_dates'])} impossible dates")
+        except Exception as e:               # the checker must not stop the update
+            print(f"  WARNING data quality checker not built: {type(e).__name__}: {e}")
     if not demo:          # HTS team's monthly case finding report (PowerPoint), one per month of the year
         try:
             from kpi.hts_report import find_template, write_reports
@@ -1056,6 +1084,8 @@ def publish_git(cfg: dict, data: dict) -> bool:
         # the compressed page only (about 7 MB; the full index.html is over GitHub's 50 MB warning size):
         # serve_dashboard.py serves it as it is, or unpacks it for a browser that does not accept gzip
         files = {f: git("hash-object", "-w", str(out / f)) for f in ("README.md", "index.html.gz", "version.json")}
+        if pub.get("dq_page") and (out / "dq.json.gz").is_file():   # SI data quality checker: only once the server gates it
+            files["dq.json.gz"] = git("hash-object", "-w", str(out / "dq.json.gz"))
         if split:          # this build's data folder only, compressed files (the server unpacks for any browser)
             bid = max(d.name for d in (out / "data").iterdir() if d.is_dir() and not d.name.startswith("."))
             files["data"] = {bid: {f.name: git("hash-object", "-w", str(f)) for f in sorted((out / "data" / bid).glob("*.json.gz"))}}
