@@ -4475,7 +4475,7 @@ function atEnd(end, fn, weekly=false){
 function weeklyProgress(code){
   const i=REG[code], last=new Date(Math.min(dOf(P.end), dOf(D.meta.as_of))), ends=[];
   for(let d=new Date(dOf(P.start)); d<=last; d.setDate(d.getDate()+1)) if(d.getDay()===0) ends.push(iso(d));
-  if(!ends.length || ends.at(-1)!==iso(last)) ends.push(iso(last));
+  if(!ends.length || ends.at(-1)!==iso(last)){ if(ends.length && (last-dOf(ends.at(-1)))/DAY<=2) ends.pop(); ends.push(iso(last)); }   // a pull 1–2 days after Sunday replaces that Sunday (no two points on top of each other)
   const span=(dOf(P.end)-dOf(P.start))/DAY+1, full=evaluate(code, agg());
   const T = i.kind==="rate" ? trendAgg() : null;
   return ends.map(e=>{

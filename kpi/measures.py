@@ -995,11 +995,16 @@ def vl_gap_split(d: pd.DataFrame, c: dict, as_of: dt.date):
     """For clients with no valid result in the treatment list: (in_emr, pending, last VL date, last VL value, last sample).
     in_emr = the CDR holds a result from the 12 months that the NDR does not have yet; pending = a sample in the
     12 months with no result on or after it, on either source. The CDR copy may be up to a month newer than the NDR file."""
-    day = lambda k: pd.to_datetime(_dates(d[k]), errors="coerce") if k in d else pd.Series(pd.NaT, index=d.index, dtype="datetime64[ns]")
+    def day(k):                      # typos such as year 202 or 20026 become blank (they crashed the run on 2026-12-07)
+        if k not in d:
+            return pd.Series(pd.NaT, index=d.index, dtype="datetime64[ns]")
+        s = pd.to_datetime(_dates(d[k]), errors="coerce")
+        return s.where((s.dt.year >= 1990) & (s.dt.year <= 2100)).astype("datetime64[ns]")
     lo, hi = pd.Timestamp(as_of - dt.timedelta(days=365)), pd.Timestamp(as_of + dt.timedelta(days=31))
     yr = lambda s: (s > lo) & (s <= hi)
     vd, ed = day(c["vl_date"]), day("emr_vl_date")
-    sample = pd.concat([day(c["sample_date"]), day("emr_sample_date")], axis=1).max(axis=1)
+    s1, s2 = day(c["sample_date"]), day("emr_sample_date")
+    sample = s1.where(s2.isna() | (s1 >= s2), s2)            # later of the two (no DataFrame.max: it crashed on mixed date types)
     use_emr = ed.notna() & ~(vd >= ed)
     vl = pd.to_numeric(d[c["vl_value"]], errors="coerce")
     if "emr_vl_value" in d:
