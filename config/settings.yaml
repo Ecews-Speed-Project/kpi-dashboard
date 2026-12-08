@@ -311,7 +311,7 @@ publish:
                                  # since 2026-10-20; the deployment is behind the ECEWS sign-in); false = figures only
   split: false                   # true = publish the small page + data/<build>/*.json.gz (fetched as needed). Turn on
                                  # only once the server runs serve_dashboard.py from 2026-10-23 or later (it serves the .json.gz)
-  dq_page: false                 # true = also publish the SI data quality checker (dq.json.gz). Turn on only once the
+  dq_page: true                  # true = also publish the SI data quality checker (dq.json.gz). Turn on only once the
                                  # server runs serve_dashboard.py with the SI gate (main, 2026-12-08 or later)
   enabled: false                # SSH copy to a server (not used: the deployment reads the GitHub branch)
   host: eboard.ecews.org
