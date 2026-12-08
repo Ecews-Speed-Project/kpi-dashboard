@@ -791,7 +791,7 @@ def finish(cfg, weekly, monthly, linelist, pbs, manual, master, as_of, demo, pre
             r_ = dq_.build(SOURCES, str((cfg.get("verification") or {}).get("base_linelist", "")))
             if r_:
                 data["dq"] = r_
-                bad_ = [f for f in r_["facilities"] if f[-1] not in ("OK", "New in this upload")]
+                bad_ = [f for f in r_["facilities"] if f[-1]]      # flags: a list, empty when the facility is OK
                 print(f"  data quality: line list {r_['cur']} vs {r_['prev']}: {len(bad_)} facilit{'y' if len(bad_) == 1 else 'ies'} flagged, "
                       f"{r_['gone']:,} clients dropped, {len(r_['bad_dates'])} impossible dates")
         except Exception as e:               # the checker must not stop the update

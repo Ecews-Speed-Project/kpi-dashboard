@@ -725,6 +725,9 @@ def linelist_cube(ll: pd.DataFrame, c: dict, p: Period, history_start: dt.date |
     # VLS among clients on ART (IPI), as the programme team counts it (agreed 2026-11-20): everyone Active whose
     # latest VL result is below 1,000, whatever its date or their time on ART; the denominator stays everyone Active (vl_tx)
     masks["vl_supp_tx"] = active_all & (vl < 1000)
+    # IPI VLS for the page switch (agreed 2026-12-08): in the chosen group, a VL result in the 12 months to the
+    # line-list date below 1,000 (any time on ART) over everyone Active in the group (vl_tx). Enrolled only = the IPI
+    masks["vl_supp12"] = active_all & vl_win(vl_date) & (vl < 1000)
     # IPI VLS on ART (agreed 2026-11-28): denominator = the NDR enrolled pool (Active, print status ENROLLED) found
     # in the EMR line list; numerator = those with a VL result in the 12 months to the line-list date below 1,000
     # (any time on ART)

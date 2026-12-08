@@ -3713,21 +3713,24 @@ function vlTatSection(v){
 }
 function vlPage(){
   if(WIN||(WIN=windowSet()), !HAS("ll")) return context()+noData("Viral load figures");
-  const v=agg(), E=c=>evaluate(c,v), ip=E("IPI_VLS_ON_ART"), pend=gv(v,"vl_sample")-gv(v,"vl_result");
+  const v=agg(), E=c=>evaluate(c,v), pend=gv(v,"vl_sample")-gv(v,"vl_result");
+  // IPI card follows the group switch (agreed 2026-12-08): result in 12 months <1,000 in the group ÷ everyone Active in the group
+  const cg=cohOf()||"all", sw=v.vl_supp12!=null, ip=sw?evaluate("IPI_VLS_ON_ART",{...v,ipi_vls_num:v.vl_supp12,ipi_vls_den:v.vl_tx}):E("IPI_VLS_ON_ART"),
+    gl=sw?COHL[cg]:"Enrolled only", inum=sw?v.vl_supp12:v.ipi_vls_num, iden=sw?v.vl_tx:v.ipi_vls_den;
   const grp=[["All ages",{...F}],["Paediatric & adolescent (<20)",{...F,age:"<20"}],["Adult (20+)",{...F,age:"20+"}]];
   const st=STATES.filter(s=>!F.state||s===F.state);
   return context()+`<p class="drillnote">EMR line list as of ${fmtDate(VLD())}, with the Power BI VL rules: everyone Active in the EMR, on ART 180+ days, a sample or result dated in the 12 months up to the line-list date.</p>`+flowRow([fs("Active on ART (EMR)",v.vl_tx,"Everyone Active in the EMR line list"),fs("VL eligible",v.vl_eligible,"Active and on ART 180+ days"),fs("Sample collected",v.vl_sample,"Sample collected in the 12 months to the linelist date"),
      fr("Sample collection rate",v.vl_sample,v.vl_eligible),fs("Result received",v.vl_result),fr("Coverage",v.vl_result,v.vl_eligible),fs("Suppressed <1000",v.vl_suppressed),
      fr("Suppression rate",v.vl_suppressed,v.vl_result),fs("Unsuppressed ≥1000",v.vl_unsuppressed),fr("Unsuppressed rate",v.vl_unsuppressed,v.vl_result),fs("LLV 50–999",v.vl_llv),fr("LLV rate",v.vl_llv,v.vl_result),fs("Undetectable <50",v.vl_undetectable),fr("Undetectable rate",v.vl_undetectable,v.vl_result),
      fs("Pending result",pend,"Samples collected − results received, as in Power BI")])+`
-   <div class="kpis">${kpi(pct(ip.value),"VLS on ART (IPI)",`${D.meta.quarter.slice(-2)} milestone ${pct(ip.target,0)}`,ip.status,"Enrolled clients (NDR print status ENROLLED) with a result in the last 12 months <1,000 ÷ all enrolled clients on ART")}${v.ipi_vls_num!=null?kpi(n(v.ipi_vls_num),"Suppressed, enrolled pool",`of ${n(v.ipi_vls_den)} enrolled · result in 12 months <1,000`):""}${kpi(n(v.vl_unsuppressed),"Unsuppressed ≥1000","need EAC and a repeat VL")}</div>
+   <div class="kpis">${kpi(pct(ip.value),`VLS on ART (IPI) · ${gl}`,`${D.meta.quarter.slice(-2)} milestone ${pct(ip.target,0)}`,ip.status,`${gl}: clients with a VL result in the last 12 months <1,000 ÷ everyone Active on ART (EMR) in the group. The reported IPI is Enrolled only.`)}${inum!=null?kpi(n(inum),`Suppressed <1,000 · ${gl}`,`of ${n(iden)} active on ART (EMR) · result in 12 months`):""}${kpi(n(v.vl_unsuppressed),"Unsuppressed ≥1000","need EAC and a repeat VL")}</div>
    <section class="c3d">${secH("Paediatric & adolescent vs adult","Same flow for <20 and 20+ (EMR line list)")}<div class="tw"><table>${VLHEAD}<tbody>${grp.map(([l,f])=>vlRow(l,agg(f))).join("")}</tbody></table></div></section>
    <section class="c3d">${secH("By state")}<div class="tw"><table>${VLHEAD}<tbody>${st.map(s=>vlRow(esc(s),agg({...F,state:s,lga:"",fac:""}))).join("")}<tr class="total">${vlRow(esc(filterText()),v).slice(4)}</tbody></table></div></section>
    <div class="grid g2"><section class="c3d">${secH("VL coverage by age and sex","Results ÷ eligible · dashed line at 95%")}${pyramid("vl_result",{den:"vl_eligible",ref:.95,title:"Red number: below 95%"})}</section>
    <section class="c3d">${secH("Suppression by age and sex","Suppressed ÷ results · dashed line at 95%")}${pyramid("vl_suppressed",{den:"vl_result",ref:.95,title:"Red number: below 95%"})}</section></div>
-   <section class="c3d">${secH("Viral load by facility","Every facility · choose “By state” to drill state → LGA → facility, or rows by paediatric / adult, sex or age")}${pivot("vl",[C("Active (EMR)",V("vl_tx"),0,0,"vl_tx"),C("Eligible",V("vl_eligible")),C("Sample",V("vl_sample")),
+   <section class="c3d">${secH("Viral load by facility","Every facility · choose “By state” to drill state → LGA → facility, or rows by paediatric / adult, sex or age")}${pivot("vl",[C("Active (EMR)",V("vl_tx"),0,0,"vl_tx"),C("Eligible",V("vl_eligible")),C("Sample collected",V("vl_sample")),
      C("Sample rate",RV("vl_sample","vl_eligible"),1),C("Results",V("vl_result")),C("Coverage",RV("vl_result","vl_eligible"),1,x=>rateStatus(div(x.vl_result,x.vl_eligible),.95)),C("Suppressed",V("vl_suppressed")),
-     C("VLS",RV("vl_suppressed","vl_result"),1,x=>rateStatus(div(x.vl_suppressed,x.vl_result),.95)),C("Unsuppressed",V("vl_unsuppressed")),C("Unsupp. rate",RV("vl_unsuppressed","vl_result"),1),C("LLV",V("vl_llv")),C("U=U rate",RV("vl_undetectable","vl_result"),1),C("Pending",x=>(x.vl_sample??0)-(x.vl_result??0))],["org","paed","sex","age"],"facility")}</section>
+     C("VLS",RV("vl_suppressed","vl_result"),1,x=>rateStatus(div(x.vl_suppressed,x.vl_result),.95)),C("Unsuppressed",V("vl_unsuppressed")),C("Unsupp. rate",RV("vl_unsuppressed","vl_result"),1),C("LLV",V("vl_llv")),C("U=U rate",RV("vl_undetectable","vl_result"),1),C("Awaiting results",x=>(x.vl_sample??0)-(x.vl_result??0)),C("Sample pending",x=>(x.vl_eligible??0)-(x.vl_sample??0))],["org","paed","sex","age"],"facility")}<p class="drillnote">Awaiting results = samples collected − results received. Sample pending = eligible (Active, 180+ days on ART) − samples collected in the 12 months: clients still to be sampled.</p></section>
    ${vlTatSection(v)}
    ${vlGapSection()}
    ${unsuppressedSection()}
