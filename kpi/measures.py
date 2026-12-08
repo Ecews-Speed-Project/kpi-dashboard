@@ -714,7 +714,7 @@ def linelist_cube(ll: pd.DataFrame, c: dict, p: Period, history_start: dt.date |
         # after it; days waiting = line-list date - sample date. (Results already received have no TAT here: the
         # EMR line list dates a result with its own sample date.)
         sd, rd = pd.to_datetime(pd.Series(sample, index=d.index)), pd.to_datetime(pd.Series(vl_date, index=d.index))
-        pend = active_all & vl_win(sample) & ~(rd >= sd).fillna(False)
+        pend = vl_el & vl_win(sample) & ~vl_win(vl_date)   # as the cascade's Pending result (agreed 2026-12-08): eligible, sample in the 12 months, no result in them
         wait = (pd.Timestamp(p.as_of) - sd).dt.days
         for k, lo, hi in (("vl_pend_14", 0, 14), ("vl_pend_30", 15, 30), ("vl_pend_60", 31, 60), ("vl_pend_90", 61, 90), ("vl_pend_90p", 91, 10**6)):
             masks[k] = pend & wait.between(lo, hi)

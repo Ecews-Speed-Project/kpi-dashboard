@@ -3702,14 +3702,14 @@ function vlTatSection(v){
   const g=k=>v[k]||0, p=g("vl_pend"), late=g("vl_pend_60")+g("vl_pend_90")+g("vl_pend_90p"), avg=(a,b)=>b?(a/b).toFixed(0)+" days":"—";
   const bands=[["0–14 days","vl_pend_14","var(--bar-good)"],["15–30 days","vl_pend_30","var(--s1)"],["31–60 days","vl_pend_60","var(--s2)"],["61–90 days","vl_pend_90","var(--bar-warning)"],["Over 90 days","vl_pend_90p","var(--bar-critical)"]];
   const late30=x=>(x.vl_pend_60||0)+(x.vl_pend_90||0)+(x.vl_pend_90p||0);
-  return `<section class="c3d">${secH("VL turnaround time (TAT)",`Results pending: sample in the 12 months, no result yet · days waiting to ${fmtDate(VLD())} · EMR line list`)}
-   <div class="kpis">${kpi(n(p),"Results pending","sample taken, no result yet")}${kpi(avg(g("vl_pend_days"),p),"Average days waiting","pending results")}
+  return `<section class="c3d">${secH("VL turnaround time (TAT)",`Pending result: eligible, sample in the 12 months, no result in them · days waiting to ${fmtDate(VLD())} · EMR line list`)}
+   <div class="kpis">${kpi(n(gv(v,"vl_sample")-gv(v,"vl_result")),"Pending result","samples collected − results received")}${kpi(avg(g("vl_pend_days"),p),"Average days waiting","pending results")}
      ${kpi(n(late),"Waiting over 30 days",`${pct(div(late,p),0)} of pending`,div(late,p)>.25?"critical":div(late,p)>.1?"warning":"good")}</div>
    <div style="height:18px"></div>${hbars(bands.map(([l,k,c])=>({l,v:g(k),c,txt:`<b>${n(g(k))}</b>${p?` · ${pct(div(g(k),p),0)}`:""}`})),{max:Math.max(1,...bands.map(b=>g(b[1])))})}
    <div style="margin-top:12px">${pivot("vltat",[C("Pending",V("vl_pend"),0,0,"vl_pend"),C("Avg days waiting",x=>x.vl_pend?(x.vl_pend_days||0)/x.vl_pend:null,"x"),
      C("0–14 d",V("vl_pend_14")),C("15–30 d",V("vl_pend_30")),C("31–60 d",V("vl_pend_60")),C("61–90 d",V("vl_pend_90")),C("Over 90 d",V("vl_pend_90p")),
      C("% over 30 d",x=>div(late30(x),x.vl_pend),1,x=>{const r=div(late30(x),x.vl_pend); return r==null?null:r>.25?"critical":r>.1?"warning":"good";})],["org","paed","sex","age"],"org",{csv:"vl_tat"})}</div>
-   <p class="drillnote">Pending = Active in the EMR, a sample collected in the 12 months to the line-list date and no result dated on or after it; days waiting = line-list date − sample date. Turnaround for results already received is not shown: the EMR line list dates a result with its sample date (no date the result came back). Over 30 days: above 10% amber, above 25% red. Averages in days.</p></section>`;
+   <p class="drillnote">Pending result = samples collected − results received, as in the VL cascade. The days-waiting bands and table count each client: eligible (Active, on ART 180+ days), a sample collected in the 12 months to the line-list date and no result in them (a few clients with a result but no sample date make the two differ slightly); days waiting = line-list date − sample date. Turnaround for results already received is not shown: the EMR line list dates a result with its sample date (no date the result came back). Over 30 days: above 10% amber, above 25% red. Averages in days.</p></section>`;
 }
 function vlPage(){
   if(WIN||(WIN=windowSet()), !HAS("ll")) return context()+noData("Viral load figures");
