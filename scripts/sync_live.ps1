@@ -41,6 +41,12 @@ try {
             }
         }
     }
+    # SI data quality checker (served to SI staff only by serve_dashboard.py)
+    $dq = Join-Path $stage 'dq.json.gz'
+    if (Test-Path -LiteralPath $dq) {
+        Copy-Item -LiteralPath $dq -Destination (Join-Path $liveDir 'dq.json.gz.uploading')
+        Move-Item -Force -LiteralPath (Join-Path $liveDir 'dq.json.gz.uploading') -Destination (Join-Path $liveDir 'dq.json.gz')
+    }
     Copy-Item -LiteralPath (Join-Path $stage 'index.html.gz') -Destination (Join-Path $liveDir 'index.html.gz.uploading')
     Move-Item -Force -LiteralPath (Join-Path $liveDir 'index.html.gz.uploading') -Destination (Join-Path $liveDir 'index.html.gz')
     # The server can serve gzip alone; an old HTML file would override the new build.
