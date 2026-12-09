@@ -480,7 +480,13 @@ def split_periods(flat: pd.DataFrame, lc: dict) -> pd.DataFrame:
         return flat
     per = pd.to_datetime(flat[pc], errors="coerce").dt.date
     flat = flat.assign(**{pc: per.astype(str)})
-    snaps = {d: g.drop_duplicates(idc, keep="last") for d, g in flat.groupby(per) if pd.notna(d)}
+    # a client listed twice in one upload: keep a row with an ART status over a blank one (agreed 2026-12-09, Iwo)
+    stc = lc.get("status")
+    def _one(g):
+        if stc in g:
+            g = g.assign(_has=g[stc].fillna("").astype(str).str.strip().ne("")).sort_values("_has", kind="stable").drop(columns="_has")
+        return g.drop_duplicates(idc, keep="last")
+    snaps = {d: _one(g) for d, g in flat.groupby(per) if pd.notna(d)}
     latest = max(snaps)
     SOURCES.mkdir(parents=True, exist_ok=True)
     for d, g in snaps.items():
