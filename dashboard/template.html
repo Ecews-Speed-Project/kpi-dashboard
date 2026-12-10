@@ -4570,21 +4570,51 @@ function atEnd(end, fn, weekly=false){
     return fn(); }
   finally { [P,WIN,STOCK,SNL,SNN,SKIPM]=keep; }
 }
-function weeklyProgress(code){
+function weeklyProgress(code, f=F){
   const i=REG[code], last=new Date(Math.min(dOf(P.end), dOf(D.meta.as_of))), ends=[];
   for(let d=new Date(dOf(P.start)); d<=last; d.setDate(d.getDate()+1)) if(d.getDay()===0) ends.push(iso(d));
   if(!ends.length || ends.at(-1)!==iso(last)){ if(ends.length && (last-dOf(ends.at(-1)))/DAY<=2) ends.pop(); ends.push(iso(last)); }   // a pull 1–2 days after Sunday replaces that Sunday (no two points on top of each other)
-  const span=(dOf(P.end)-dOf(P.start))/DAY+1, full=evaluate(code, agg());
-  const T = i.kind==="rate" ? trendAgg() : null;
+  const span=(dOf(P.end)-dOf(P.start))/DAY+1, full=evaluate(code, agg(f), f);
+  const T = i.kind==="rate" ? trendAgg(f) : null;
   return ends.map(e=>{
-    let r = atEnd(e, ()=>evaluate(code, agg()), true);
+    let r = atEnd(e, ()=>{ const v=agg(f); return {...evaluate(code, v, f), nu:v[i.num], de:i.den?v[i.den]:null}; }, true);
     if((r.value==null || /^ipi_/.test(i.num)) && T && T[i.num] && T[i.den]){   // stock rates: the weekly snapshots (IPI VLS: always, week by week)
-      const nu=T[i.num].get(e), de=T[i.den].get(e); if(nu!=null && de) r={...r, value:nu/de};
+      const nu=T[i.num].get(e), de=T[i.den].get(e); if(nu!=null && de) r={...r, value:nu/de, nu, de};
     }
     const frac=((dOf(e)-dOf(P.start))/DAY+1)/span;
     const target = i.kind==="rate" ? full.target : full.target!=null && i.flow!=="snapshot" ? full.target*frac : full.target;
-    return {d:e, value:r.value, target, status: i.kind==="rate" ? targetStatus(r.value, target) : r.value!=null&&target ? scoreStatus(r.value/target, i) : "none"};
+    return {d:e, value:r.value, nu:r.nu, de:r.de, target, status: i.kind==="rate" ? targetStatus(r.value, target) : r.value!=null&&target ? scoreStatus(r.value/target, i) : "none"};
   });
+}
+/* IPI card detail: each state's weekly figures and its share of the programme total (agreed 2026-12-10) */
+const STC = ["var(--s1)","var(--gold)","var(--s3)","var(--s2)"];
+function stateTrend(code, wk){
+  const i=REG[code], rate=i.kind==="rate", fmt=x=>rate?pct(x,1):n(x);
+  const S = STATES.map((s,k)=>({s, c:STC[k%STC.length], wk:weeklyProgress(code, {...F, state:s})}));
+  const cnt = w=>rate ? w?.nu : w?.value;                 // what a state contributes: the numerator (rates) or the count
+  const tot = wk.map(w=>cnt(w));
+  const sh = (x,t)=>x!=null&&t ? x/t : null;
+  const lastI = wk.length-1, endTot = tot[lastI];
+  const ranked = S.map(o=>({s:o.s, x:cnt(o.wk[lastI]), v:o.wk[lastI]?.value})).filter(o=>o.x!=null).sort((a,b)=>b.x-a.x);
+  const lead = ranked.length>1 ? `<p class="drillnote"><b>Largest contributor:</b> ${esc(ranked[0].s)}, ${n(ranked[0].x)} (${pct(sh(ranked[0].x,endTot),1)} of ${n(endTot)})${rate?`, rate ${fmt(ranked[0].v)}`:""}.
+      <b>Smallest:</b> ${esc(ranked.at(-1).s)}, ${n(ranked.at(-1).x)} (${pct(sh(ranked.at(-1).x,endTot),1)})${rate?`, rate ${fmt(ranked.at(-1).v)}`:""}.
+      ${rate?(()=>{ const r2=ranked.filter(o=>o.v!=null).sort((a,b)=>a.v-b.v); return r2.length?`<b>Lowest rate:</b> ${esc(r2[0].s)}, ${fmt(r2[0].v)}.`:""; })():""}</p>` : "";
+  const opt = {weekly:true, native:true, H:200, endLabel:true, minW:Math.max(760,(document.getElementById("main")?.clientWidth||900)-90), pxWeek:96};
+  const rChart = lineChart(S.map(o=>({l:o.s, c:o.c, pts:o.wk.map(w=>({d:w.d, v:w.value}))})),
+      {...opt, fmt:x=>rate?pct(x,0):n(x), yMin:0, label:`${i.name} by state`});
+  const sChart = lineChart(S.map(o=>({l:o.s, c:o.c, pts:o.wk.map((w,k)=>({d:w.d, v:sh(cnt(w), tot[k])}))})),
+      {...opt, fmt:x=>pct(x,0), yMin:0, cap:1, label:`Share of ${rate?mlab(i.num):i.name} by state`, ptLab:true, ptFmt:x=>pct(x)});
+  const head = `<tr><th rowspan="2">Week ending</th>${S.map(o=>`<th class="n" colspan="${rate?3:2}" style="text-align:center">${esc(o.s)}</th>`).join("")}<th class="n" rowspan="2">${esc(SPEED)}</th></tr>
+     <tr>${S.map(()=>rate?`<th class="n">Num / den</th><th class="n">Rate</th><th class="n">Share</th>`:`<th class="n">${i.flow==="snapshot"?"Count":"To date"}</th><th class="n">Share</th>`).join("")}</tr>`;
+  const rows = wk.map((w,k)=>({w,k})).reverse().map(({w,k})=>`<tr><td>${fmtDate(w.d)}</td>${S.map(o=>{ const x=o.wk[k];
+       return rate ? `<td class="n">${x?.nu==null?"—":`${n(x.nu)} / ${n(x.de)}`}</td><td class="n">${x?.value==null?"—":fmt(x.value)}</td><td class="n">${pct(sh(cnt(x),tot[k]),1)}</td>`
+                   : `<td class="n">${x?.value==null?"—":n(x.value)}</td><td class="n">${pct(sh(cnt(x),tot[k]),1)}</td>`; }).join("")}
+       <td class="n">${rate?(w.nu==null?"—":`${n(w.nu)} / ${n(w.de)} · ${fmt(w.value)}`):(w.value==null?"—":n(w.value))}</td></tr>`).join("");
+  return `<section class="c3d">${secH("By state, week by week", `${esc(P.label)} · week ending Sunday · share = the state's part of the ${esc(SPEED)} ${rate?"numerator":"total"}`)}
+     ${lead}
+     <h3 class="minih">${esc(rate?i.name:i.name+(i.flow==="snapshot"?"":" (to date)"))}</h3>${rChart}
+     <h3 class="minih">Share of the ${esc(SPEED)} ${rate?esc(mlab(i.num)):"total"}</h3>${sChart}
+     <div class="tw" style="margin-top:10px"><table><thead>${head}</thead><tbody>${rows}</tbody></table></div></section>`;
 }
 function ipiDetail(code){
   const i=REG[code], v=agg(), r=evaluate(code,v), rate=i.kind==="rate", fmt=x=>rate?pct(x,1):n(x);
@@ -4620,6 +4650,7 @@ function ipiDetail(code){
      ${wk.slice().reverse().map(w=>`<tr><td>${fmtDate(w.d)}</td><td class="n">${w.value==null?"—":fmt(w.value)}</td><td class="n">${w.target==null?"—":fmt(w.target)}</td><td class="n">${w.value==null?"No data":chip(w.status)}</td></tr>`).join("")}
      </tbody></table></div>
      ${!rate?"":`<p class="drillnote">Stock figures (TX_CURR, viral load) come from the latest saved line-list or NDR copy on or before each week's end (the 30 September copy for the first weeks of the quarter); DHIS2 figures from the weekly reports until the month's monthly report is complete.</p>`}</section>
+   ${!F.state && !F.lga && !F.fac && STATES.length>1 ? stateTrend(code, wk) : ""}
    <a class="back" href="#ipi">${ico("back",16)} Back to IPI cards</a>`;
 }
 function ipiPage(){
