@@ -183,6 +183,8 @@ columns:
     state: state
     lga: lga
     facility: facilityname
+    merge_facilities:               # CDR facility name -> the facility it is reported under (agreed 2026-12-10)
+      State Hospital Iwo1: State Hospital Iwo   # hub and spoke of one site; a client in both keeps the latest pickup
     status: currentartstatus
     prev_status: artstatus_previousquarter
     sample_date: lastdateofsamplecollection

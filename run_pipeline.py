@@ -429,7 +429,7 @@ def read_flat(eng, pg: dict, lc: dict) -> pd.DataFrame:
     import re
     from sqlalchemy import text
     from etl.sources import read_pg_table
-    cols = [str(c) for c in lc.values() if c != "pqs_status"]
+    cols = [str(c) for c in lc.values() if isinstance(c, str) and c != "pqs_status"]   # skip lists (exclude_facilities)
     pc = lc.get("period")
     if not pc:
         return read_pg_table(eng, pg["schema"], pg["tables"]["linelist"], columns=cols, page=int(pg.get("page_rows", 5000)))
@@ -476,15 +476,30 @@ def split_periods(flat: pd.DataFrame, lc: dict) -> pd.DataFrame:
     pc, idc = lc.get("period"), lc["id"]
     if lc.get("state") in flat:
         flat[lc["state"]] = flat[lc["state"]].astype(str).str.strip().str.title()
+    # hub and spoke uploads of one site are reported as one facility (agreed 2026-12-10: Iwo1 -> Iwo)
+    fc, merge = lc.get("facility"), {str(k).strip().lower(): str(v).strip() for k, v in (lc.get("merge_facilities") or {}).items()}
+    if merge and fc in flat:
+        key = flat[fc].astype(str).str.strip().str.lower()
+        hit = key.isin(merge)
+        if hit.any():
+            print(f"  linelist_flat: {int(hit.sum()):,} rows merged into their main facility ({', '.join(f'{k} -> {v}' for k, v in lc['merge_facilities'].items())})")
+            flat = flat.assign(**{fc: flat[fc].where(~hit, key.map(merge))})
     if not pc or pc not in flat:
         return flat
     per = pd.to_datetime(flat[pc], errors="coerce").dt.date
     flat = flat.assign(**{pc: per.astype(str)})
-    # a client listed twice in one upload: keep a row with an ART status over a blank one (agreed 2026-12-09, Iwo)
-    stc = lc.get("status")
+    # a client listed twice in one upload: keep a row with an ART status over a blank one (agreed 2026-12-09, Iwo),
+    # then the row with the latest pickup (a client in both hub and spoke, 2026-12-10)
+    stc, puc = lc.get("status"), lc.get("last_pickup")
     def _one(g):
-        if stc in g:
-            g = g.assign(_has=g[stc].fillna("").astype(str).str.strip().ne("")).sort_values("_has", kind="stable").drop(columns="_has")
+        if g[idc].duplicated().any():
+            k = []
+            if stc in g:
+                g = g.assign(_has=g[stc].fillna("").astype(str).str.strip().ne("")); k.append("_has")
+            if puc in g:
+                g = g.assign(_pu=pd.to_datetime(g[puc], errors="coerce")); k.append("_pu")
+            if k:
+                g = g.sort_values(k, kind="stable", na_position="first").drop(columns=k)
         return g.drop_duplicates(idc, keep="last")
     snaps = {d: _one(g) for d, g in flat.groupby(per) if pd.notna(d)}
     latest = max(snaps)
