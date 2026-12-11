@@ -4586,35 +4586,58 @@ function weeklyProgress(code, f=F){
     return {d:e, value:r.value, nu:r.nu, de:r.de, target, status: i.kind==="rate" ? targetStatus(r.value, target) : r.value!=null&&target ? scoreStatus(r.value/target, i) : "none"};
   });
 }
-/* IPI card detail: each state's weekly figures and its share of the programme total (agreed 2026-12-10) */
+/* IPI card detail: each state week by week, compared fairly (agreed 2026-12-10): counts against each state's own target
+   (paced to the date), rates by the rate itself and by share of the numerator next to share of the denominator; the plain
+   share of the SPEED total shows size, not performance */
 const STC = ["var(--s1)","var(--gold)","var(--s3)","var(--s2)"];
 function stateTrend(code, wk){
   const i=REG[code], rate=i.kind==="rate", fmt=x=>rate?pct(x,1):n(x);
   const S = STATES.map((s,k)=>({s, c:STC[k%STC.length], wk:weeklyProgress(code, {...F, state:s})}));
-  const cnt = w=>rate ? w?.nu : w?.value;                 // what a state contributes: the numerator (rates) or the count
-  const tot = wk.map(w=>cnt(w));
+  if(!S.some(o=>o.wk.some(w=>w.value!=null))) return "";        // no state has data yet (e.g. a manual indicator)
   const sh = (x,t)=>x!=null&&t ? x/t : null;
-  const lastI = wk.length-1, endTot = tot[lastI];
-  const ranked = S.map(o=>({s:o.s, x:cnt(o.wk[lastI]), v:o.wk[lastI]?.value})).filter(o=>o.x!=null).sort((a,b)=>b.x-a.x);
-  const lead = ranked.length>1 ? `<p class="drillnote"><b>Largest contributor:</b> ${esc(ranked[0].s)}, ${n(ranked[0].x)} (${pct(sh(ranked[0].x,endTot),1)} of ${n(endTot)})${rate?`, rate ${fmt(ranked[0].v)}`:""}.
-      <b>Smallest:</b> ${esc(ranked.at(-1).s)}, ${n(ranked.at(-1).x)} (${pct(sh(ranked.at(-1).x,endTot),1)})${rate?`, rate ${fmt(ranked.at(-1).v)}`:""}.
-      ${rate?(()=>{ const r2=ranked.filter(o=>o.v!=null).sort((a,b)=>a.v-b.v); return r2.length?`<b>Lowest rate:</b> ${esc(r2[0].s)}, ${fmt(r2[0].v)}.`:""; })():""}</p>` : "";
+  const cnt = w=>rate ? w?.nu : w?.value;                               // what a state contributes (volume)
+  const ach = w=>!rate && w?.value!=null && w?.target ? w.value/w.target : null;   // counts: % of its own target, paced
+  const tot = wk.map(w=>cnt(w)), totD = wk.map(w=>w.de);
+  const L = wk.length-1, hasT = !rate && S.some(o=>ach(o.wk[L])!=null);
+  const end = S.map(o=>{ const w=o.wk[L]; return {s:o.s, x:cnt(w), v:w?.value, a:ach(w), shN:sh(cnt(w),tot[L]), shD:rate?sh(w?.de,totD[L]):null}; });
+  const best = (key, hi=true)=>{ const r=end.filter(o=>o[key]!=null).sort((p,q)=>hi?q[key]-p[key]:p[key]-q[key]); return r.length>1?r:null; };
+  let fair = "";
+  if(rate){ const r=best("v"); const g=end.filter(o=>o.shN!=null&&o.shD!=null).map(o=>({...o, gap:o.shN-o.shD})).sort((p,q)=>p.gap-q.gap);
+    if(r) fair = `<b>Fair comparison (rate):</b> highest ${esc(r[0].s)} ${fmt(r[0].v)}, lowest ${esc(r.at(-1).s)} ${fmt(r.at(-1).v)} (target ${pct(wk[L]?.target,0)}).`
+      + (g.length>1 ? ` <b>Against its size:</b> ${esc(g[0].s)} gives ${pct(g[0].shN,1)} of the numerator from ${pct(g[0].shD,1)} of the denominator${g[0].gap<-0.005?", below its size":", in line with its size"}.` : ""); }
+  else if(hasT){ const r=best("a"); if(r) fair = `<b>Fair comparison (own target${i.flow==="snapshot"?"":", paced to the date"}):</b> highest ${esc(r[0].s)} ${pct(r[0].a,0)}, lowest ${esc(r.at(-1).s)} ${pct(r.at(-1).a,0)}.`; }
+  const v = best("x");
+  const size = v ? `<b>By volume:</b> ${esc(v[0].s)} gives the most, ${n(v[0].x)} (${pct(v[0].shN,1)} of ${n(tot[L])}); ${esc(v.at(-1).s)} the least, ${n(v.at(-1).x)} (${pct(v.at(-1).shN,1)}). Volume reflects the state's size, not how well it performs.` : "";
+  const lead = fair||size ? `<p class="drillnote">${fair}${fair&&size?"<br>":""}${size}</p>` : "";
   const opt = {weekly:true, native:true, H:200, endLabel:true, minW:Math.max(760,(document.getElementById("main")?.clientWidth||900)-90), pxWeek:96};
-  const rChart = lineChart(S.map(o=>({l:o.s, c:o.c, pts:o.wk.map(w=>({d:w.d, v:w.value}))})),
-      {...opt, fmt:x=>rate?pct(x,0):n(x), yMin:0, label:`${i.name} by state`});
-  const sChart = lineChart(S.map(o=>({l:o.s, c:o.c, pts:o.wk.map((w,k)=>({d:w.d, v:sh(cnt(w), tot[k])}))})),
+  const c1 = rate
+    ? lineChart([...S.map(o=>({l:o.s, c:o.c, pts:o.wk.map(w=>({d:w.d, v:w.value}))})), {l:"Target", c:"var(--ink-3)", dash:true, pts:wk.map(w=>({d:w.d, v:w.target}))}],
+        {...opt, fmt:x=>pct(x,0), yMin:0, label:`${i.name} by state`})
+    : hasT
+    ? lineChart([...S.map(o=>({l:o.s, c:o.c, pts:o.wk.map(w=>({d:w.d, v:ach(w)}))})), {l:"On target (100%)", c:"var(--ink-3)", dash:true, pts:wk.map(w=>({d:w.d, v:1}))}],
+        {...opt, fmt:x=>pct(x,0), yMin:0, label:`${i.name}: % of each state's own target`})
+    : lineChart(S.map(o=>({l:o.s, c:o.c, pts:o.wk.map(w=>({d:w.d, v:w.value}))})), {...opt, fmt:n, yMin:0, label:`${i.name} by state`});
+  const c1h = rate ? `${i.name}, by state (fair comparison)` : hasT ? `% of each state's own target${i.flow==="snapshot"?"":", paced to the date"} (fair comparison)` : `${i.name}${i.flow==="snapshot"?"":" (to date)"}`;
+  const c2 = lineChart(S.map(o=>({l:o.s, c:o.c, pts:o.wk.map((w,k)=>({d:w.d, v:sh(cnt(w), tot[k])}))})),
       {...opt, fmt:x=>pct(x,0), yMin:0, cap:1, label:`Share of ${rate?mlab(i.num):i.name} by state`, ptLab:true, ptFmt:x=>pct(x)});
-  const head = `<tr><th rowspan="2">Week ending</th>${S.map(o=>`<th class="n" colspan="${rate?3:2}" style="text-align:center">${esc(o.s)}</th>`).join("")}<th class="n" rowspan="2">${esc(SPEED)}</th></tr>
-     <tr>${S.map(()=>rate?`<th class="n">Num / den</th><th class="n">Rate</th><th class="n">Share</th>`:`<th class="n">${i.flow==="snapshot"?"Count":"To date"}</th><th class="n">Share</th>`).join("")}</tr>`;
-  const rows = wk.map((w,k)=>({w,k})).reverse().map(({w,k})=>`<tr><td>${fmtDate(w.d)}</td>${S.map(o=>{ const x=o.wk[k];
-       return rate ? `<td class="n">${x?.nu==null?"—":`${n(x.nu)} / ${n(x.de)}`}</td><td class="n">${x?.value==null?"—":fmt(x.value)}</td><td class="n">${pct(sh(cnt(x),tot[k]),1)}</td>`
-                   : `<td class="n">${x?.value==null?"—":n(x.value)}</td><td class="n">${pct(sh(cnt(x),tot[k]),1)}</td>`; }).join("")}
+  const sub = rate ? `<th class="n">Num / den</th><th class="n">Rate</th><th class="n">Share of num</th><th class="n">Share of den</th>`
+              : hasT ? `<th class="n">${i.flow==="snapshot"?"Count":"To date"}</th><th class="n">Target${i.flow==="snapshot"?"":", paced"}</th><th class="n">% of target</th><th class="n">Share</th>`
+              : `<th class="n">${i.flow==="snapshot"?"Count":"To date"}</th><th class="n">Share</th>`;
+  const nc = rate||hasT ? 4 : 2;
+  const head = `<tr><th rowspan="2">Week ending</th>${S.map(o=>`<th class="n" colspan="${nc}" style="text-align:center">${esc(o.s)}</th>`).join("")}<th class="n" rowspan="2">${esc(SPEED)}</th></tr><tr>${S.map(()=>sub).join("")}</tr>`;
+  const cell = (x,k)=> rate
+      ? `<td class="n">${x?.nu==null?"—":`${n(x.nu)} / ${n(x.de)}`}</td><td class="n">${x?.value==null?"—":fmt(x.value)}${x?.status&&x.status!=="none"?dot(x.status):""}</td><td class="n">${pct(sh(cnt(x),tot[k]),1)}</td><td class="n">${pct(sh(x?.de,totD[k]),1)}</td>`
+      : hasT
+      ? `<td class="n">${x?.value==null?"—":n(x.value)}</td><td class="n">${x?.target==null?"—":n(Math.round(x.target))}</td><td class="n">${ach(x)==null?"—":pct(ach(x),0)}${x?.status&&x.status!=="none"?dot(x.status):""}</td><td class="n">${pct(sh(cnt(x),tot[k]),1)}</td>`
+      : `<td class="n">${x?.value==null?"—":n(x.value)}</td><td class="n">${pct(sh(cnt(x),tot[k]),1)}</td>`;
+  const rows = wk.map((w,k)=>({w,k})).reverse().map(({w,k})=>`<tr><td>${fmtDate(w.d)}</td>${S.map(o=>cell(o.wk[k],k)).join("")}
        <td class="n">${rate?(w.nu==null?"—":`${n(w.nu)} / ${n(w.de)} · ${fmt(w.value)}`):(w.value==null?"—":n(w.value))}</td></tr>`).join("");
-  return `<section class="c3d">${secH("By state, week by week", `${esc(P.label)} · week ending Sunday · share = the state's part of the ${esc(SPEED)} ${rate?"numerator":"total"}`)}
+  return `<section class="c3d">${secH("By state, week by week", `${esc(P.label)} · week ending Sunday`)}
      ${lead}
-     <h3 class="minih">${esc(rate?i.name:i.name+(i.flow==="snapshot"?"":" (to date)"))}</h3>${rChart}
-     <h3 class="minih">Share of the ${esc(SPEED)} ${rate?esc(mlab(i.num)):"total"}</h3>${sChart}
-     <div class="tw" style="margin-top:10px"><table><thead>${head}</thead><tbody>${rows}</tbody></table></div></section>`;
+     <h3 class="minih">${esc(c1h)}</h3>${c1}
+     <h3 class="minih">Share of the ${esc(SPEED)} ${rate?"numerator":"total"} (volume: reflects each state's size)</h3>${c2}
+     <div class="tw" style="margin-top:10px"><table><thead>${head}</thead><tbody>${rows}</tbody></table></div>
+     <p class="drillnote">${rate?"Share of num ÷ share of den: a state whose share of the numerator is below its share of the denominator gives less than its size. ":""}${hasT?"% of target compares each state with its own target, so small and large states are judged the same way. ":""}Share shows size, not performance.</p></section>`;
 }
 function ipiDetail(code){
   const i=REG[code], v=agg(), r=evaluate(code,v), rate=i.kind==="rate", fmt=x=>rate?pct(x,1):n(x);
