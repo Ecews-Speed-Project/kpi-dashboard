@@ -886,6 +886,12 @@ const qOf = d => D.quarters.find(q=>dOf(q.start)<=d && d<=dOf(q.end));
 /* targets are held per fiscal year (FY27 workbook; earlier years from settings.prior_targets):
    the selected period picks the year it ends in */
 function periodFY(){ return P.mode==="quarter" ? P.q.fy : P.mode==="fy" ? P.fy : ((qOf(dOf(P.end))||{}).fy || TFY); }
+function crossFY(){
+  if(P.mode!=="range") return null;
+  const ps=dOf(P.start), pe=dOf(P.end), fys=[...new Set(D.quarters.filter(q=>dOf(q.start)<=pe && dOf(q.end)>=ps).map(q=>q.fy))];
+  if(fys.length<2) return null;
+  return fys.map(fy=>{ const [a,b]=fyBounds(fy); return {fy, start:iso(new Date(Math.max(ps,a))), end:iso(new Date(Math.min(pe,b)))}; });
+}
 function fyBounds(fy){ const q1=D.quarters.find(q=>q.fy===fy&&q.q===1); if(!q1) return [FYS,FYE];
   const s=dOf(q1.start); return [s, new Date(s.getFullYear()+1, s.getMonth(), s.getDate()-1)]; }
 function tgtRow(key, scope, band="All", fy=periodFY()){ return D.targets.find(t=>t.target_key===key&&t.scope===scope&&t.age_band===band&&(t.fy||TFY)===fy); }
@@ -904,6 +910,10 @@ function evaluate(code, v, f=F){
   if(ind.kind==="rate") t = tgtRow(ind.target, scope, "All");               // rate targets hold at any level
   else if(orgOnly && band) t = tgtRow(ind.target, scope, band);              // counts: programme/state (and <15/15+)
   if(!t){ r.status="none"; r.target=null; if(ind.kind!=="rate" && (!orgOnly||!band)) r.note="Target set at programme/state level"; return r; }
+  // a range across two fiscal years is never measured against a target (agreed 2026-12-14): each year is compared
+  // with its own targets separately (briefing: "Results against targets, by fiscal year"). Stock figures are one date.
+  // stock figures (TX_CURR, VL) are one date: they keep their target
+  if(crossFY() && ind.flow!=="snapshot" && !(stockM().has(ind.num) || (ind.den && stockM().has(ind.den)))){ r.status="none"; r.target=null; r.note=`crosses ${crossFY().map(x=>x.fy).join("/")}: targets by fiscal year`; return r; }
   // targets of the fiscal year the period falls in; the part of the period outside that year has none
   const fy=periodFY(), [fs,fe]=fyBounds(fy);
   const ps=dOf(P.start), pe=dOf(P.end), ovS=new Date(Math.max(ps,fs)), ovE=new Date(Math.min(pe,fe));
@@ -1322,7 +1332,7 @@ function trmReports(){
 /* ---------- Management briefing: a 17-slide PowerPoint built in the browser from the dashboard's own figures
    (same sums as the pages) for one state or all states and a chosen period. Charts are native PowerPoint
    charts or shapes, so they can be edited. The slide library is fetched only when someone builds a deck. ---------- */
-const BRF = {state:"", period:"", status:"", url:null, name:"", err:""};
+const BRF = {state:"", period:"", from:"", to:"", status:"", url:null, name:"", err:""};
 let _PPTX = null;
 function pptxLib(){
   return _PPTX || (_PPTX = new Promise((ok, no) => {
@@ -1334,9 +1344,10 @@ function pptxLib(){
       document.head.appendChild(s); };
     go(0); }));
 }
-// the period choices: every quarter, and each fiscal year to date
-const brfPeriods = () => [...D.quarters.map(q=>({k:"q:"+q.label, l:q.label})), ...[...new Set(D.quarters.map(q=>q.fy))].map(fy=>({k:"fy:"+fy, l:fy+" to date"}))].reverse();
-const brfCur = () => BRF.period || (P.mode==="fy" ? "fy:"+P.fy : "q:"+(P.mode==="quarter" ? P.q.label : CURQ.label));
+// the period choices: every quarter, each fiscal year to date, and a custom range (any dates, e.g. a calendar year)
+const brfPeriods = () => [...[...D.quarters.map(q=>({k:"q:"+q.label, l:q.label})), ...[...new Set(D.quarters.map(q=>q.fy))].map(fy=>({k:"fy:"+fy, l:fy+" to date"}))].reverse(), {k:"range", l:"Custom range…"}];
+const brfRange = () => [BRF.from || (P.mode==="range" ? P.start : MINDATE), BRF.to || (P.mode==="range" ? P.end : MAXDATE)];
+const brfCur = () => BRF.period || (P.mode==="fy" ? "fy:"+P.fy : P.mode==="range" ? "range" : "q:"+(P.mode==="quarter" ? P.q.label : CURQ.label));
 // the parts a deck needs, fetched and kept (the page's own loader re-renders; this one waits)
 async function brfParts(names){
   if(!MAN) return;
@@ -1355,9 +1366,11 @@ function brfReports(){
   const sel=(id,cur,opts)=>`<select id="${id}">${opts.map(([k,l])=>`<option value="${esc(k)}"${k===cur?" selected":""}>${esc(l)}</option>`).join("")}</select>`;
   return `<section class="c3d">${secH("Management briefing","17 slides for a management meeting · 95-95-95, biometrics, AHD, PMTCT and the IPI review · built in your browser")}
    <div class="dimbar"><span class="eyebrow">State</span>${sel("brf-state",BRF.state,[["","All states"],...STATES.map(s=>[s,s])])}
-    <span class="eyebrow">Period</span>${sel("brf-period",brfCur(),brfPeriods().map(p=>[p.k,p.l]))}</div>
+    <span class="eyebrow">Period</span>${sel("brf-period",brfCur(),brfPeriods().map(p=>[p.k,p.l]))}
+    <span id="brf-range"${brfCur()==="range"?"":' hidden'}><span class="eyebrow">From</span><input type="date" id="brf-from" value="${brfRange()[0]}" min="${MINDATE}" max="${MAXDATE}">
+     <span class="eyebrow">To</span><input type="date" id="brf-to" value="${brfRange()[1]}" min="${MINDATE}" max="${MAXDATE}"></span></div>
    <div id="brf-panel" role="status" aria-live="polite" style="margin-top:12px">${brfPanel()}</div>
-   <p class="drillnote">Same figures as the dashboard pages for the state and period chosen: DHIS2 figures follow the period; TX_CURR, viral load and biometrics are stock figures as of the line-list date (a past quarter uses the copy saved in it). Charts are native PowerPoint charts, so they can be edited.</p></section>`;
+   <p class="drillnote">Same figures as the dashboard pages for the state and period chosen: DHIS2 figures follow the period; TX_CURR, viral load and biometrics are stock figures as of the line-list date (a past quarter uses the copy saved in it). A custom range (for example 1 Jan – 31 Dec) adds up the DHIS2 figures over the dates and shows stock figures as at the end of the range; when it crosses fiscal years, no target is applied to the whole range: each year's part is compared with its own year's targets on a separate slide. The IPI review cards always show the current quarter in real time, with a note on the slide. Charts are native PowerPoint charts, so they can be edited.</p></section>`;
 }
 async function brfGet(){
   if(BRF.url) URL.revokeObjectURL(BRF.url);
@@ -1366,7 +1379,8 @@ async function brfGet(){
   try{
     const Lib = await pptxLib();
     const [mode, value] = brfCur().split(/:(.*)/);
-    setPeriod(mode==="fy"?"fy":"quarter", value);
+    if(mode==="range"){ const [a,b]=brfRange(); setPeriod("range", null, a, b); }
+    else setPeriod(mode==="fy"?"fy":"quarter", value);
     Object.assign(F, {state:BRF.state, lga:"", fac:"", sex:"", age:"", grp:""}); WIN = windowSet();
     await brfParts(["trends", ...[SNL,SNN].filter(Boolean).map(k=>"snap:"+k)]);
     WIN = windowSet();
@@ -1538,15 +1552,25 @@ function brfGlance(ctx){
 }
 
 /* ---------- 3. IPI scorecard: one card per IPI / Non-IPI indicator (the format the user supplied, Nov 2026) ---------- */
-function brfScorecards(ctx){ brfScorecard(ctx); if(!F.state) STATES.forEach(x=>brfScorecard(ctx, x)); }   // programme, then one per state
-function brfScorecard(ctx, state=""){
+function brfScorecards(ctx){   // programme, then one per state; always the current quarter in real time (agreed 2026-12-14)
+  const keep = [P, WIN, STOCK, SNL, SNN, SKIPM], deck = P.label, same = P.mode==="quarter" && P.label===CURQ.label;
+  try{
+    setPeriod("quarter", CURQ.label); WIN = null; WIN = windowSet();
+    const note = same ? "" : `Real time: ${CURQ.label} to ${fmtDate(D.meta.as_of)}. The rest of this briefing covers ${deck}; the IPI cards always show the current quarter, as on the dashboard's IPI page.`;
+    brfScorecard(ctx, "", note); if(!F.state) STATES.forEach(x=>brfScorecard(ctx, x, note));
+  } finally { [P, WIN, STOCK, SNL, SNN, SKIPM] = keep; }
+}
+function brfScorecard(ctx, state="", note=""){
   const order = ["1st 95","2nd 95","3rd 95","PMTCT","Prevention","TB","Systems"];
   const inds = D.registry.filter(i=>i.group==="IPI"||i.group==="Non-IPI").sort((a,b)=>(a.group===b.group?0:a.group==="IPI"?-1:1)||order.indexOf(a.pillar)-order.indexOf(b.pillar));
   const f = state ? {...F, state} : F, v = agg(f), pres = ctx.pres, R = pres.shapes.ROUNDED_RECTANGLE, cnt = {};
   const ev0 = inds.map(i=>{ const r = ev(i.code, v, f); cnt[r.status]=(cnt[r.status]||0)+1; return [i, r]; });
   const nI = inds.filter(i=>i.group==="IPI").length;
   const s = bSlide(ctx, "IPI review", `Targets and achievement by indicator${state?" — "+state:""}`,
-    `${state||ctx.scope} · ${P.label} · ${nI} IPI and ${inds.length-nI} Non-IPI · ${cnt.exceeds||0} exceeding, ${cnt.good||0} on track, ${cnt.warning||0} to watch, ${cnt.critical||0} off track`);
+    `${state||ctx.scope} · ${P.label}${note?" (real time)":""} · ${nI} IPI and ${inds.length-nI} Non-IPI · ${cnt.exceeds||0} exceeding, ${cnt.good||0} on track, ${cnt.warning||0} to watch, ${cnt.critical||0} off track`);
+  if(note){   // caveat: this slide's period is not the deck's
+    s.addShape(R, {x:BW-0.5-5.6, y:1.3, w:5.6, h:0.34, rectRadius:0.08, fill:{color:BC.stBg.warning}, line:{color:BC.st.warning, width:0.75}});
+    s.addText(note, {x:BW-0.5-5.5, y:1.3, w:5.4, h:0.34, fontFace:BF, fontSize:8.5, bold:true, color:BC.goldInk, valign:"middle", margin:0, fit:"shrink", isTextBox:true}); }
   const cols = 4, gx = 0.2, gy = 0.16, x0 = 0.5, y0 = 1.72, w = (BW-1-gx*(cols-1))/cols, h = 1.56;
   const T = (t, o) => s.addText(t, Object.assign({fontFace:BF, margin:0, isTextBox:true, valign:"middle"}, o));
   ev0.forEach(([i, r], k)=>{
@@ -1588,7 +1612,7 @@ function brfScorecard(ctx, state=""){
     T(l, {x:lx+0.25, y:ly, w:1.6, h:0.24, fontSize:9, bold:true, color:BC.st[k]}); });
   T("Targets: dashboard FY27 targets", {x:BW-0.5-2.2, y:ly, w:2.2, h:0.24, fontSize:8, italic:true, color:BC.ink3, align:"right"});
   const per = F.state||state ? [] : STATES.map(x=>({x, f:{...F,state:x}, v:agg({...F,state:x})}));
-  s.addNotes("Status colours follow the dashboard: rates are met when they reach the target (within 5 points = Watch); counts are compared with the period target paced to the data date (75% of the expected value or more = On track, 50–74% = Watch). Achievement % = result ÷ target (for counts in a period, ÷ the whole period target; 'of pace' = ÷ what is expected by the data date)."
+  s.addNotes((note ? note + "\n\n" : "") + "Status colours follow the dashboard: rates are met when they reach the target (within 5 points = Watch); counts are compared with the period target paced to the data date (75% of the expected value or more = On track, 50–74% = Watch). Achievement % = result ÷ target (for counts in a period, ÷ the whole period target; 'of pace' = ÷ what is expected by the data date)."
     + (per.length ? "\n\nBy state:\n" + ev0.map(([i])=>`${i.name}: ` + per.map(p=>{ const x = ev(i.code, p.v, p.f); return `${p.x} ${x.value==null?"—":fmtInd(i.code,x)}${x.status!=="none"?" ("+LABEL[x.status]+")":""}`; }).join(", ")).join("\n") : ""));
 }
 
@@ -1743,7 +1767,33 @@ function brfMini(ctx, s, x, y, w, title, {has, size, cols, max=6, rowH=0.34}){
 const miniSt = (a, b, ref) => x => rateStatus(div(x[a], x[b]), ref);
 
 /* ---------- targets: achievement against pace, with each state's share of its own target ---------- */
-function brfTargets(ctx){
+function brfTargets(ctx){ if(crossFY()) return brfTargetsByFY(ctx); return brfTargets1(ctx); }
+/* a range across fiscal years: each year's part against that year's own targets, side by side (no combined target) */
+function brfTargetsByFY(ctx){
+  const segs = crossFY(), keep = [P, WIN, STOCK, SNL, SNN, SKIPM];
+  const inds = D.registry.filter(i=>i.group==="Conventional"&&i.kind!=="rate"&&i.flow!=="snapshot");
+  const cols = segs.map(g=>{ try{ setPeriod("range", null, g.start, g.end); WIN=null; WIN=windowSet(); const v=agg();
+      return {g, lab:`${g.fy}: ${fmtDate(g.start)} – ${fmtDate(g.end)}${g.end > D.meta.dhis_through ? ` (data to ${fmtDate(D.meta.dhis_through)})` : ""}`, r:Object.fromEntries(inds.map(i=>[i.code, ev(i.code, v)]))};
+    } finally { [P, WIN, STOCK, SNL, SNN, SKIPM] = keep; } });
+  const s = bSlide(ctx, "IPI review", "Results against targets, by fiscal year",
+    `${ctx.scope} · ${P.label} crosses ${segs.map(g=>g.fy).join(" and ")}: each part is measured against its own year's targets, never a combined one`);
+  const H = t => ({text:t, options:{bold:true, color:"FFFFFF", fill:{color:BC.cloth}, align:"center", fontSize:10}});
+  const c = (t, o={}) => ({text:t, options:Object.assign({fontSize:10, color:BC.ink, align:"right"}, o)});
+  const rows = [[H("Indicator"), ...cols.flatMap(k=>[H(`${k.g.fy}: result`), H("Target for those dates"), H("% of target")])]];
+  for(const i of inds){
+    rows.push([c(i.name, {align:"left", bold:true}), ...cols.flatMap(k=>{ const r=k.r[i.code];
+      return [c(r.value==null?"—":n(r.value)), c(r.target==null?"no target":n(Math.round(r.target)), r.target==null?{color:BC.ink3, italic:true}:{}),
+              c(r.pctQ==null?"—":pct(r.pctQ,0), {bold:true, color:BC.st[r.status]||BC.ink})]; })]);
+  }
+  const cw = [2.4, ...cols.flatMap(()=>[1.35, 1.6, 1.0])], w = cw.reduce((a,b)=>a+b,0);
+  s.addText(cols.map(k=>k.lab).join("     |     "), {x:0.5, y:1.72, w:12.3, h:0.3, fontFace:BF, fontSize:11, bold:true, color:BC.ink2, margin:0, isTextBox:true});
+  s.addTable(rows, {x:0.5, y:2.1, w:Math.min(w, 12.33), colW:cw, rowH:Math.min(0.36, 4.3/rows.length), fontFace:BF, border:{type:"solid", pt:0.5, color:BC.edge}, fill:{color:BC.card}, margin:[0.02,0.05,0.02,0.05]});
+  s.addShape(ctx.pres.shapes.ROUNDED_RECTANGLE, {x:0.5, y:6.45, w:12.33, h:0.42, rectRadius:0.08, fill:{color:BC.stBg.warning}, line:{color:BC.st.warning, width:0.75}});
+  s.addText(`Management overview: the chosen dates cross fiscal years, so no target is applied to the whole range. Each year's part uses that year's targets for the same dates; the current year is paced to the data date (DHIS2 through ${fmtDate(D.meta.dhis_through)}).`,
+    {x:0.65, y:6.45, w:12.0, h:0.42, fontFace:BF, fontSize:9.5, bold:true, color:BC.goldInk, valign:"middle", margin:0, fit:"shrink", isTextBox:true});
+  s.addNotes(`The range ${P.label} crosses ${segs.map(g=>g.fy).join(" and ")}. Targets are set per fiscal year, so a target for the whole range would mix two years' plans. Each part is shown against its own year's targets for the dates it covers (FY26 has annual targets only, spread evenly over the days). Colours follow the dashboard: counts are compared with the target paced to the data date.`);
+}
+function brfTargets1(ctx){
   const v = agg(), inds = D.registry.filter(i=>i.group==="Conventional"&&i.kind!=="rate").map(i=>({i, r:ev(i.code, v)})).filter(o=>o.r.target);
   const s = bSlide(ctx, "IPI review", "Results against targets", `${ctx.scope} · ${P.label} · bar = share of the period target reached · line = where we should be by ${fmtDate(D.meta.dhis_through < P.end ? D.meta.dhis_through : P.end)}`);
   if(!inds.length){ bNoData(s, 0.5, 1.75, 12.33, 4.4, `No targets loaded for ${P.label}.`); return; }
@@ -4759,7 +4809,9 @@ addEventListener("hashchange", route);
 document.addEventListener("change", e=>{
   const id=e.target.id;
   if(id==="cfr-month"){ if(e.target.value) cfrGet(e.target.value); else { CFR={month:"",state:"",url:null}; cfrPaint(); } return; }
-  if(id==="brf-state"||id==="brf-period"){ BRF[id.slice(4)]=e.target.value; if(BRF.status!=="busy"){ BRF.status=""; brfPaint(); } return; }
+  if(id==="brf-state"||id==="brf-period"||id==="brf-from"||id==="brf-to"){ BRF[id.slice(4)]=e.target.value;
+    const rg=document.getElementById("brf-range"); if(rg) rg.hidden = brfCur()!=="range";
+    if(BRF.status!=="busy"){ BRF.status=""; brfPaint(); } return; }
   if(id==="trm-state"){ TRM.state=e.target.value==="none"?null:e.target.value; if(TRM.state===null) trmPaint(); else trmGet(); return; }
   if(id==="lv-section"||id==="lv-state"||id==="lv-period"){ LV[id.slice(3)]=e.target.value; liveFetch(); return; }
   if(id==="f-period"){ const v=e.target.value;
