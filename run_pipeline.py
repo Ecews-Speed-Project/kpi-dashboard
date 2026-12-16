@@ -1188,26 +1188,34 @@ def cmd_publish():
     sys.exit(0 if publish_live(cfg) else 1)
 
 
+_LOCK_FILE = None                                             # kept open while this process runs: that is what holds the lock
+
+
 def run_lock() -> None:
-    """One update at a time: two runs writing the caches together corrupt them. A second run exits;
-    a lock left by a run that died (its process is gone) is taken over."""
-    import atexit, os
+    """One update at a time: two runs writing the caches together corrupt them. A second run exits.
+    The operating system holds the lock on the open file and frees it when the process ends, however it ends,
+    so there is no stale lock to judge. (Checking the process with os.kill(pid, 0) raised on Windows for a live
+    process, so on 2026-12-16 two updates ran together.)"""
+    import os
+    global _LOCK_FILE
     lock = ROOT / "data" / ".run.lock"
-    if lock.exists():
-        try:
-            pid = int(lock.read_text().strip())
-            os.kill(pid, 0)                                   # raises if that process no longer exists
-            if sys.platform == "win32":                       # os.kill(pid, 0) can succeed for a reused pid: check it is python
-                import subprocess
-                out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"], capture_output=True, text=True).stdout.lower()
-                if "python" not in out:
-                    raise OSError
-            print(f"Another update is already running (process {pid}); this one stops. Started {dt.datetime.fromtimestamp(lock.stat().st_mtime):%H:%M}.")
-            sys.exit(0)
-        except (ValueError, OSError, SystemError):
-            pass
-    lock.write_text(str(os.getpid()))
-    atexit.register(lambda: lock.unlink(missing_ok=True))
+    f = open(lock, "a+", encoding="utf-8")
+    try:
+        if sys.platform == "win32":
+            import msvcrt
+            f.seek(1 << 20)                                   # a byte past the text, so the process number stays readable
+            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        f.seek(0)
+        print(f"Another update is already running ({f.read().strip() or 'process unknown'}); this one stops.")
+        f.close()
+        sys.exit(0)
+    f.seek(0); f.truncate()
+    f.write(f"process {os.getpid()}, started {dt.datetime.now():%H:%M}"); f.flush()
+    _LOCK_FILE = f
 
 
 if __name__ == "__main__":
