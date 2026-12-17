@@ -714,6 +714,11 @@ def finish(cfg, weekly, monthly, linelist, pbs, manual, master, as_of, demo, pre
                                   keep_weeks=True, as_of=as_of, switch_day=r.get("monthly_switch_day"))
     from etl.period_merge import replaced_weeks       # weekly reports a monthly report replaced: weekly trends only
     trend_w = replaced_weeks(weekly, monthly, merged, rule=r["week_to_month_rule"], since=str(cfg["fy_start"])[:7])
+    from etl.period_merge import drop_gc7_from_pmtct_art
+    trend_w, _ = drop_gc7_from_pmtct_art(trend_w, gc7_from=merged)
+    merged, gc7_out = drop_gc7_from_pmtct_art(merged)
+    if len(gc7_out):
+        print(f"  PMTCT_ART: {gc7_out['removed'].sum():,.0f} GC7 women left out ({gc7_out['facility_key'].nunique()} facilities)")
     n_fac = master["facility"].nunique()
     ms = month_status(merged, n_fac, as_of, r["month_close_completeness"], r["month_close_day"])
     target_path = source(cfg, "targets", cfg["excel"]["targets"])
@@ -825,6 +830,7 @@ def finish(cfg, weekly, monthly, linelist, pbs, manual, master, as_of, demo, pre
             # the monthly instance alone, without waiting for the day it takes over from the weekly reports
             r = cfg["reporting"]
             m_all = merge_weekly_monthly(weekly, monthly, rule=r["week_to_month_rule"], takeover=r["monthly_takeover"], as_of=as_of)
+            m_all, _ = drop_gc7_from_pmtct_art(m_all)
             m_cube = attach_master(dhis_cube(m_all[m_all["source"].eq("monthly")]), master, "reports", {})
             data["reports"] = write_reports(data, folder(cfg, "live", "live") / "reports", find_template(cfg, ROOT), m_cube)
             print(f"  monthly case finding reports: {len(data['reports'])}")

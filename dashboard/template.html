@@ -736,8 +736,13 @@ function windowSet(){ const s=dOf(P.start), e=new Date(Math.min(dOf(P.end), dOf(
   // A quarter is read from the monthly reports only: weekly periods are dropped for every month that
   // has monthly data. A month with no monthly reports yet (the current month) keeps its weeks.
   if(P.mode==="quarter"){ const withM=new Set(PM.filter(m=>m.kind==="M").map(m=>m.month));
-    for(const i of [...win]) if(PM[i].kind==="W" && withM.has(PM[i].month)) win.delete(i); }
+    win.dropped = new Set();                          // the weeks left out, for GC7 (below)
+    for(const i of [...win]) if(PM[i].kind==="W" && withM.has(PM[i].month)){ win.delete(i); win.dropped.add(i); } }
   return win; }
+/* GC7 is only on the weekly form, so a quarter keeps its weeks even for months read from the monthly reports
+   (until the monthly form has the element too). Returns the measure index, or -1. */
+let _GC7 = null;
+function gc7Weekly(){ if(_GC7===null){ _GC7 = MEAS.indexOf("pmtct_gc7"); for(let r=0;r<N && _GC7>=0;r++) if(rk[r]===_GC7 && PM[rt[r]].kind==="M") _GC7 = -1; } return _GC7; }
 let WIN = null;
 const monOf = d => { const x=new Date(d); x.setDate(x.getDate()-((x.getDay()+6)%7)); return iso(x); };
 PM.forEach(p=>{ p.wk = p.kind==="D"||p.kind==="W" ? monOf(dOf(p.start)) : null; });
@@ -802,9 +807,10 @@ function agg(f=F, {by=null, months="q"}={}){
   const mset = months==="all" ? null : (WIN || (WIN = windowSet()));
   const sexI = f.sex ? DM.sex.indexOf(f.sex) : -1;
   const ageOk = AGE.map((_,a)=>agePass(a,f.age));
+  const gw = mset && mset.dropped ? gc7Weekly() : -1;
   const out = new Map(); const kf = by ? keyFns[by] : null, CM = cohMap();
   for (let r=0;r<N;r++){
-    if(!fp[rf[r]]) continue; if(sexI>=0&&rs[r]!==sexI) continue; if(!ageOk[ra[r]]) continue; if(mset&&(!mset.has(rt[r])||SKIPM[rk[r]])) continue;
+    if(!fp[rf[r]]) continue; if(sexI>=0&&rs[r]!==sexI) continue; if(!ageOk[ra[r]]) continue; if(mset&&((!mset.has(rt[r])&&!(rk[r]===gw&&mset.dropped.has(rt[r])))||SKIPM[rk[r]])) continue;
     if(!mset && TRW[rt[r]]) continue;                 // trend-only weeks: never in an all-months total
     const k = kf?kf(r):"_"; let o=out.get(k); if(!o){o={};out.set(k,o);}
     let m=CM[rk[r]]; if(m===null) continue; if(m===2){ if(COHP[rt[r]]) continue; m=MEAS[rk[r]]; }
@@ -1162,7 +1168,7 @@ function dhisCsv(){
   const g=new Map(), tot=new Float64Array(ms.length);
   for(let r=0;r<N;r++){
     const t=rt[r], k=PM[t].kind; if(k!=="W"&&k!=="M") continue;
-    const j=col.get(rk[r]); if(j===undefined||!fp[rf[r]]||(sexI>=0&&rs[r]!==sexI)||!ageOk[ra[r]]||!win.has(t)) continue;
+    const j=col.get(rk[r]); if(j===undefined||!fp[rf[r]]||(sexI>=0&&rs[r]!==sexI)||!ageOk[ra[r]]||(!win.has(t)&&!(win.dropped&&win.dropped.has(t)&&rk[r]===gc7Weekly()))) continue;
     const key=`${rf[r]}|${t}|${rs[r]}|${ageOf(AGE[ra[r]])}|${rm[r]}`; let o=g.get(key); if(!o){o=new Float64Array(ms.length); g.set(key,o);}
     o[j]+=rv[r]; tot[j]+=rv[r];
   }
@@ -3841,8 +3847,8 @@ function pmtctPage(){
    <section class="c3d">${secH("By month","PMTCT_STAT_N and PMTCT_STAT_POS · yield = POS ÷ STAT_N · the latest month is provisional")}${pmtctByMonth()}</section>
    <div class="grid g2"><section class="c3d">${secH("Facility and community")}<div class="tw"><table><thead><tr><th>Setting</th><th class="n">STAT_D</th><th class="n">STAT_N</th><th class="n">Uptake</th><th class="n">POS</th><th class="n">ART</th><th class="n">Linkage</th></tr></thead><tbody>
      ${[["Facility (PMTCT)",fac],["Community PMTCT",com]].filter(([,x])=>x.d).map(([k,x])=>`<tr><td>${k}</td><td class="n">${n(x.d)}</td><td class="n">${n(x.nn)}</td><td class="n">${rpct(x.nn,x.d)}</td><td class="n">${n(x.p)}</td><td class="n">${n(x.a)}</td><td class="n">${rpct(x.a,x.p)}</td></tr>`).join("")}
-     ${v.pmtct_gc7?`<tr><td>GC7 (CBOs, community)</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">${n(v.pmtct_gc7)}</td><td class="n">—</td></tr>`:""}
-     </tbody></table></div><p class="drillnote">Headline figures = facility + Community PMTCT, as in the DAX and the deck. Linkage above 100% means women identified positive elsewhere started ART here${v.pmtct_gc7?`; GC7 women (Global Fund Grant Cycle 7, found by NEPHAWN and other CBOs) are one such group: ${n(v.pmtct_gc7)} new on ART, tested outside our sites, so they have no POS here (see the GC7 panel below)`:""}.</p></section>
+     ${v.pmtct_gc7?`<tr><td>GC7 (CBOs, community), not in the figures above</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">${n(v.pmtct_gc7)}</td><td class="n">—</td></tr>`:""}
+     </tbody></table></div><p class="drillnote">Headline figures = facility + Community PMTCT, as in the DAX and the deck. Linkage above 100% means women identified positive elsewhere started ART here.${v.pmtct_gc7?` GC7 women (Global Fund Grant Cycle 7, found by NEPHAWN and other CBOs) are left out of PMTCT_ART and of ART coverage, because they were tested outside our sites and have no POS here. They are shown on their own line (${n(v.pmtct_gc7)} new on ART) and in the GC7 panel below.`:""}</p></section>
    <section class="c3d">${secH("Yield by age band","PMTCT_STAT_N and PMTCT_STAT_POS · yield = POS ÷ STAT_N")}${groupBars(bands,[{l:"PMTCT_STAT_N",c:"var(--s1)",v:bands.map(b=>ga.get(b).pmtct_stat_num)},{l:"PMTCT_STAT_POS",c:"var(--s2)",v:bands.map(b=>ga.get(b).pmtct_stat_pos)}],
      {sep:true, lines:[{l:"Yield",c:"var(--bar-critical)",v:bands.map(b=>div(ga.get(b).pmtct_stat_pos||0,ga.get(b).pmtct_stat_num))}]})}</section></div>
    ${gc7Section()}
@@ -4218,7 +4224,7 @@ function methodsPage(){
   + sec("PMTCT", dh,
       tt("pmtct_stat_den","PMTCT_STAT_D","Facility PMTCT + Community PMTCT, as in the DAX and the deck's PMTCT slide.")
     + tt("pmtct_stat_num","PMTCT_STAT_N") + tt("pmtct_stat_pos","PMTCT_STAT_POS")
-    + tt("pmtct_art","PMTCT_ART") + tt("pmtct_eid","PMTCT_EID","First virologic test: PMTCT_EID on the weekly instance, PMTCT_EID_First Test on the monthly one (second tests are not counted, as in the deck).")
+    + tt("pmtct_art","PMTCT_ART","GC7 women (found by community organisations, weekly element PMTCT_ART_GC7) are left out: where a site's New on ART is above its newly tested positives, the excess is removed, up to its GC7 count.") + tt("pmtct_eid","PMTCT_EID","First virologic test: PMTCT_EID on the weekly instance, PMTCT_EID_First Test on the monthly one (second tests are not counted, as in the deck).")
     + tt("pmtct_eid_lt2","EID <2 months") + tt("pmtct_eid_2_12","EID 2–12 months") + tt("pmtct_eid_repeat","Repeat infant tests (not in EID)")
     + tt("pmtct_eid_pos","HEI positive") + tt("hei_art","HEI on ART") + tt("hei_delivered","HEI delivered alive") + tt("hei_nvp","HEI on NVP")
     + tt("pmtct_stat_den_comm","of which Community PMTCT_STAT_D") + tt("pmtct_stat_num_comm","of which Community PMTCT_STAT_N"))

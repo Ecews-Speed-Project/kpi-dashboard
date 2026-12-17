@@ -13,7 +13,7 @@ ipi:
   - code: IPI_PMTCT_ART_COV
     name: PMTCT ART coverage
     pillar: PMTCT
-    measures: "Pregnant women living with HIV who received ART to reduce vertical transmission"
+    measures: "Pregnant women living with HIV who received ART to reduce vertical transmission (GC7 women left out)"
     num: pmtct_art
     den: pmtct_stat_pos
     kind: rate

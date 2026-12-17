@@ -151,6 +151,48 @@ def merge_weekly_monthly(weekly: pd.DataFrame, monthly: pd.DataFrame,
     return out.sort_values(DIMS).reset_index(drop=True)
 
 
+def drop_gc7_from_pmtct_art(merged: pd.DataFrame, gc7_from: pd.DataFrame | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Take the GC7 women out of PMTCT_ART (asked by the SPEED M&E lead, 2026-12-17). GC7 = pregnant women found
+    by community organisations and started on ART at our sites. Sites enter them in PMTCT_ART (New on ART) but not
+    among their positives (previously known or newly tested), so ART coverage passes 100%.
+    Per facility, month and source: the GC7 count (weekly element PMTCT_ART_GC7), up to the number of "New on ART"
+    women above the newly tested positives. A site that already leaves GC7 out has none above, and is not touched.
+    Returns (merged, removed): removed has one row per facility and month."""
+    cols = ["facility_key", "month", "source"]
+    src = merged if gc7_from is None else gc7_from
+    none = pd.DataFrame(columns=cols + ["facility", "gc7", "removed"])
+    if not len(merged) or not len(src):
+        return merged, none
+    g = src[src["table"].isin(["PMTCT", "PMTCT_WK"]) & src["dataname"].astype(str).str.strip().eq("PMTCT_ART_GC7") & src["value"].gt(0)]
+    if not len(g):
+        return merged, none
+    name, dis = merged["dataname"].astype(str).str.strip(), merged["disagg"].astype(str)
+    here = merged["table"].eq("PMTCT") & merged["facility_key"].isin(set(g["facility_key"]))
+    new_art = here & name.eq("PMTCT_ART") & dis.str.contains("new on art", case=False) & merged["value"].gt(0)
+    new_pos = here & name.eq("PMTCT_STAT_NUM (Newly Tested)") & dis.str.contains("newly tested positive", case=False)
+    art, pos = merged[new_art].groupby(cols)["value"].sum(), merged[new_pos].groupby(cols)["value"].sum()
+    gc7 = g.groupby(["facility_key", "month"])["value"].sum()
+    ages = g.assign(_a=g["disagg"].astype(str).str.strip().str.lower()).groupby(["facility_key", "month"])["_a"].agg(set)
+    out, removed = merged.copy(), []
+    for key, n_art in art.items():
+        fk, mo, so = key
+        take = min(gc7.get((fk, mo), 0), max(0, n_art - pos.get(key, 0)))
+        if take <= 0:
+            continue
+        rows = out[new_art & out["facility_key"].eq(fk) & out["month"].eq(mo) & out["source"].eq(so)]
+        a = rows["disagg"].astype(str).str.split(",").str[0].str.strip().str.lower().isin(ages[(fk, mo)])
+        left = take
+        for i in [*rows.index[a], *rows.index[~a]]:            # the women's own age bands first
+            cut = min(left, out.at[i, "value"])
+            out.at[i, "value"] -= cut
+            left -= cut
+            if left <= 0:
+                break
+        removed.append({"facility_key": fk, "month": mo, "source": so, "facility": rows["facility"].iloc[0],
+                        "gc7": gc7[(fk, mo)], "removed": take - left})
+    return out, pd.DataFrame(removed, columns=none.columns)
+
+
 def replaced_weeks(weekly: pd.DataFrame, monthly: pd.DataFrame, merged: pd.DataFrame,
                    rule: str = "thursday", since: str | None = None) -> pd.DataFrame:
     """The weekly reports a monthly report replaced (facility x month x table), one row per week, with the
