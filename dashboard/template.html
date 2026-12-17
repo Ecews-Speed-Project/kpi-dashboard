@@ -736,13 +736,15 @@ function windowSet(){ const s=dOf(P.start), e=new Date(Math.min(dOf(P.end), dOf(
   // A quarter is read from the monthly reports only: weekly periods are dropped for every month that
   // has monthly data. A month with no monthly reports yet (the current month) keeps its weeks.
   if(P.mode==="quarter"){ const withM=new Set(PM.filter(m=>m.kind==="M").map(m=>m.month));
-    win.dropped = new Set();                          // the weeks left out, for GC7 (below)
+    win.dropped = new Set();                          // the weeks left out, for weekly-only measures (below)
     for(const i of [...win]) if(PM[i].kind==="W" && withM.has(PM[i].month)){ win.delete(i); win.dropped.add(i); } }
   return win; }
-/* GC7 is only on the weekly form, so a quarter keeps its weeks even for months read from the monthly reports
-   (until the monthly form has the element too). Returns the measure index, or -1. */
-let _GC7 = null;
-function gc7Weekly(){ if(_GC7===null){ _GC7 = MEAS.indexOf("pmtct_gc7"); for(let r=0;r<N && _GC7>=0;r++) if(rk[r]===_GC7 && PM[rt[r]].kind==="M") _GC7 = -1; } return _GC7; }
+/* Measures only the weekly form has (etl/period_merge.py WEEKLY_ONLY): a quarter keeps their weeks even for months read
+   from the monthly reports, or those months would be lost. Once the monthly form carries one, the normal rule applies. */
+const WEEKLY_ONLY = ["pmtct_gc7","opd_new","hts_tst_phrh","hts_pos_phrh"];
+let _WKO = null;
+function weeklyOnly(){ if(!_WKO){ _WKO = new Uint8Array(MEAS.length); MEAS.forEach((m,i)=>{ if(WEEKLY_ONLY.includes(m)) _WKO[i]=1; });
+  for(let r=0;r<N;r++) if(_WKO[rk[r]] && PM[rt[r]].kind==="M") _WKO[rk[r]]=0; } return _WKO; }
 let WIN = null;
 const monOf = d => { const x=new Date(d); x.setDate(x.getDate()-((x.getDay()+6)%7)); return iso(x); };
 PM.forEach(p=>{ p.wk = p.kind==="D"||p.kind==="W" ? monOf(dOf(p.start)) : null; });
@@ -807,10 +809,10 @@ function agg(f=F, {by=null, months="q"}={}){
   const mset = months==="all" ? null : (WIN || (WIN = windowSet()));
   const sexI = f.sex ? DM.sex.indexOf(f.sex) : -1;
   const ageOk = AGE.map((_,a)=>agePass(a,f.age));
-  const gw = mset && mset.dropped ? gc7Weekly() : -1;
+  const wko = mset && mset.dropped ? weeklyOnly() : null;
   const out = new Map(); const kf = by ? keyFns[by] : null, CM = cohMap();
   for (let r=0;r<N;r++){
-    if(!fp[rf[r]]) continue; if(sexI>=0&&rs[r]!==sexI) continue; if(!ageOk[ra[r]]) continue; if(mset&&((!mset.has(rt[r])&&!(rk[r]===gw&&mset.dropped.has(rt[r])))||SKIPM[rk[r]])) continue;
+    if(!fp[rf[r]]) continue; if(sexI>=0&&rs[r]!==sexI) continue; if(!ageOk[ra[r]]) continue; if(mset&&((!mset.has(rt[r])&&!(wko&&wko[rk[r]]&&mset.dropped.has(rt[r])))||SKIPM[rk[r]])) continue;
     if(!mset && TRW[rt[r]]) continue;                 // trend-only weeks: never in an all-months total
     const k = kf?kf(r):"_"; let o=out.get(k); if(!o){o={};out.set(k,o);}
     let m=CM[rk[r]]; if(m===null) continue; if(m===2){ if(COHP[rt[r]]) continue; m=MEAS[rk[r]]; }
@@ -1168,7 +1170,7 @@ function dhisCsv(){
   const g=new Map(), tot=new Float64Array(ms.length);
   for(let r=0;r<N;r++){
     const t=rt[r], k=PM[t].kind; if(k!=="W"&&k!=="M") continue;
-    const j=col.get(rk[r]); if(j===undefined||!fp[rf[r]]||(sexI>=0&&rs[r]!==sexI)||!ageOk[ra[r]]||(!win.has(t)&&!(win.dropped&&win.dropped.has(t)&&rk[r]===gc7Weekly()))) continue;
+    const j=col.get(rk[r]); if(j===undefined||!fp[rf[r]]||(sexI>=0&&rs[r]!==sexI)||!ageOk[ra[r]]||(!win.has(t)&&!(win.dropped&&win.dropped.has(t)&&weeklyOnly()[rk[r]]))) continue;
     const key=`${rf[r]}|${t}|${rs[r]}|${ageOf(AGE[ra[r]])}|${rm[r]}`; let o=g.get(key); if(!o){o=new Float64Array(ms.length); g.set(key,o);}
     o[j]+=rv[r]; tot[j]+=rv[r];
   }
