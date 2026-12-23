@@ -31,7 +31,7 @@ ipi:
   - code: IPI_VLS_ON_ART
     name: Viral suppression among clients on ART
     pillar: 3rd 95
-    measures: "Enrolled clients on ART (NDR print status ENROLLED) whose VL result in the last 12 months is below 1,000 copies/mL, over all enrolled clients on ART. Clients with no result in the 12 months count against it"
+    measures: "Enrolled clients on ART (NDR print status ENROLLED) whose VL result is below 1,000 copies/mL and still valid at the end of the quarter (taken in the 12 months before the quarter end), over all enrolled clients on ART. Results that expire before the quarter ends, and clients with no result, count against it"
     num: ipi_vls_num     # enrolled pool, a result in the 12 months to the line-list date, < 1000 (agreed 2026-11-28)
     den: ipi_vls_den     # enrolled pool: NDR Active + ENROLLED, looked up in the EMR line list
     kind: rate

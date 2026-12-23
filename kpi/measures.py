@@ -590,15 +590,28 @@ COHORTS = ("all", "unq", "enr")
 COHORT_MEAS = re.compile(r"^(?:wf_|tx_curr_emr|emr_active|vl_|vlr_|vls_|mmd|ahde_|dsd_|tbst_|otz_enrolled|otz_vl_|otz_transitioned|tx_reg)")
 
 
+def quarter_end(d: dt.date, fy_start_month: int = 10) -> dt.date:
+    s = quarter_start(d, fy_start_month)
+    return (pd.Timestamp(s) + pd.DateOffset(months=3) - pd.Timedelta(days=1)).date()
+
+
+def ipi_vls_window(vd: pd.Series, as_of: dt.date, fy_start_month: int = 10) -> pd.Series:
+    """IPI VL result still valid at the end of the quarter (asked by Temiye, 2026-12-23): taken in the 12 months
+    before the quarter end and on or before the line-list date. A result that expires before the quarter ends
+    does not count, so every result counted is valid for the quarter being reported."""
+    qe = quarter_end(as_of, fy_start_month)
+    return (vd > qe - dt.timedelta(days=365)) & (vd <= as_of)
+
+
 def ipi_vls_snapshot(ll: pd.DataFrame, c: dict, as_of: dt.date) -> pd.DataFrame:
     """IPI VLS on ART for one saved EMR line-list copy (NDR cohorts joined, run_pipeline.ndr_print_status), per
     facility, as trend snapshot rows: ipi_vls_den = the enrolled pool, ipi_vls_num = those with a result in the
-    12 months to as_of below 1,000 (same rule as linelist_cube)."""
+    12 months before the quarter end (valid at quarter end), by as_of, below 1,000 (same rule as linelist_cube)."""
     if "ndr_cohort" not in ll or not len(ll):
         return pd.DataFrame(columns=["date", "state", "facility", "measure", "value"])
     enr = ll["ndr_cohort"].astype(str).str.contains("enr", regex=False)
     vd, vl = _dates(ll[c["vl_date"]]), pd.to_numeric(ll[c["vl_value"]], errors="coerce")
-    num = enr & (vd >= as_of - dt.timedelta(days=365)) & (vd <= as_of) & (vl < 1000)
+    num = enr & ipi_vls_window(vd, as_of) & (vl < 1000)
     g = lambda m, k: ll[m].groupby([c["state"], c["facility"]]).size().rename("value").reset_index().assign(measure=k)
     out = pd.concat([g(enr, "ipi_vls_den"), g(num, "ipi_vls_num")], ignore_index=True)
     return out.rename(columns={c["state"]: "state", c["facility"]: "facility"}).assign(date=as_of.isoformat())[["date", "state", "facility", "measure", "value"]]
@@ -727,14 +740,15 @@ def linelist_cube(ll: pd.DataFrame, c: dict, p: Period, history_start: dt.date |
     masks["vl_supp_tx"] = active_all & (vl < 1000)
     # IPI VLS for the page switch (agreed 2026-12-08): in the chosen group, a VL result in the 12 months to the
     # line-list date below 1,000 (any time on ART) over everyone Active in the group (vl_tx). Enrolled only = the IPI
-    masks["vl_supp12"] = active_all & vl_win(vl_date) & (vl < 1000)
+    # (from 2026-12-23: the result must still be valid at the quarter end, ipi_vls_window)
+    masks["vl_supp12"] = active_all & ipi_vls_window(vl_date, p.as_of, p.fy_start.month) & (vl < 1000)
     # IPI VLS on ART (agreed 2026-11-28): denominator = the NDR enrolled pool (Active, print status ENROLLED) found
     # in the EMR line list; numerator = those with a VL result in the 12 months to the line-list date below 1,000
     # (any time on ART)
     if "ndr_cohort" in d and not cohort:
         enr = d["ndr_cohort"].astype(str).str.contains("enr", regex=False)
         masks["ipi_vls_den"] = enr
-        masks["ipi_vls_num"] = enr & vl_win(vl_date) & (vl < 1000)
+        masks["ipi_vls_num"] = enr & ipi_vls_window(vl_date, p.as_of, p.fy_start.month) & (vl < 1000)
     # EMR waterfall for the quarter the linelist date falls in (deck 'Continuity on Treatment'):
     # previous-quarter status from previous_quarter_status; the starting TX_CURR comes from that
     # table itself (engine), so clients no longer in the linelist land in 'gain/loss'
