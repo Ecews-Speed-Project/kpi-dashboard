@@ -43,8 +43,24 @@ button:hover{background:var(--cloth)}button:focus-visible{outline:2px solid var(
 .foot{text-align:center;margin-top:18px;color:var(--ink3);font-size:15px;font-style:italic}
 @media (prefers-reduced-motion:reduce){.slides div{transition:none}}
 @media (max-width:860px){.page{grid-template-columns:minmax(0,1fr);grid-template-areas:"title" "frame" "card";gap:18px;padding:16px;align-content:start}.frame>div{min-height:0;height:170px}.cap{display:none}.rule{padding:30px 20px 22px}.title b{font-size:30px}h1{font-size:32px}}
-</style></head><body><main class="page">
-<div class="title" aria-hidden="true"><small>ECEWS &middot; SPEED PROJECT</small><b>SPEED KPI Dashboard</b></div>
+/* ---- Season's greetings (html.xmas, until 8 Jan 2027) ---- */
+html.xmas body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.5;
+  background-image:radial-gradient(1.5px 1.5px at 10% 14%,#F3E3B0 50%,transparent 51%),radial-gradient(1px 1px at 24% 58%,#F3E9CF 50%,transparent 51%),
+  radial-gradient(1.7px 1.7px at 38% 32%,#E8CF86 50%,transparent 51%),radial-gradient(1px 1px at 55% 80%,#F3E9CF 50%,transparent 51%),
+  radial-gradient(1.4px 1.4px at 68% 20%,#F3E3B0 50%,transparent 51%),radial-gradient(1px 1px at 81% 62%,#F3E9CF 50%,transparent 51%),
+  radial-gradient(1.6px 1.6px at 92% 36%,#E8CF86 50%,transparent 51%);background-size:460px 300px;animation:xdrift 70s linear infinite}
+@keyframes xdrift{from{background-position:0 0}to{background-position:140px 300px}}
+html.xmas .page{position:relative;z-index:1}
+.xgreet{display:none}
+html.xmas .xgreet{display:block;margin-top:8px;font-family:var(--caps);font-size:12px;letter-spacing:2.4px;color:var(--gold2)}
+html.xmas .xgreet i{font-style:normal;color:#C24A55;margin:0 8px}
+html.xmas .card::before{content:"";position:absolute;left:12px;right:12px;top:-7px;height:14px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='14' viewBox='0 0 96 14'%3E%3Cpath d='M0 4 Q24 11 48 4 T96 4' fill='none' stroke='%23B8913A' stroke-width='1' stroke-opacity='.75'/%3E%3Cpath d='M44 6 q-7 -5 -13 1 q5 0 4 4 q4 -3 9 -5z' fill='%231E5A3E'/%3E%3Cpath d='M52 6 q7 -5 13 1 q-5 0 -4 4 q-4 -3 -9 -5z' fill='%23174A33'/%3E%3Ccircle cx='46.5' cy='7.5' r='2.1' fill='%238E1F2B'/%3E%3Ccircle cx='50' cy='8.6' r='2.1' fill='%23A32634'/%3E%3Ccircle cx='48.4' cy='5.4' r='1.7' fill='%237A1824'/%3E%3Ccircle cx='0' cy='4' r='1.3' fill='%23D9B65E'/%3E%3Ccircle cx='96' cy='4' r='1.3' fill='%23D9B65E'/%3E%3C/svg%3E") repeat-x center/96px 14px}
+html.xmas .orn i{width:44px;height:22px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='22' viewBox='0 0 44 22'%3E%3Cpath d='M20 12 q-11 -9 -19 1 q7 0 6 6 q6 -5 13 -7z' fill='%231E5A3E'/%3E%3Cpath d='M24 12 q11 -9 19 1 q-7 0 -6 6 q-6 -5 -13 -7z' fill='%23174A33'/%3E%3Ccircle cx='20' cy='13' r='3' fill='%238E1F2B'/%3E%3Ccircle cx='25' cy='14.5' r='3' fill='%23A32634'/%3E%3Ccircle cx='22.5' cy='9.5' r='2.5' fill='%237A1824'/%3E%3C/svg%3E") center/contain no-repeat;transform:none}
+html.xmas .orn{max-width:260px}
+@media (prefers-reduced-motion:reduce){html.xmas body::before{animation:none}}
+@media (max-width:860px){html.xmas .xgreet{font-size:10.5px;letter-spacing:1.4px}}
+</style></head><body><script>/* Christmas season look until the end of 8 January 2027 */if(Date.now()<new Date(2027,0,9).getTime())document.documentElement.classList.add("xmas");</script><main class="page">
+<div class="title" aria-hidden="true"><small>ECEWS &middot; SPEED PROJECT</small><b>SPEED KPI Dashboard</b><span class="xgreet">Season’s greetings<i>✦</i>a peaceful Christmas and a fruitful 2027</span></div>
 <div class="frame" aria-hidden="true"><div class="slides">__SLIDES__</div></div>
 <div class="cap" id="cap" aria-hidden="true"></div>
 <form class="card" method="post" action="/login"><div class="rule">
