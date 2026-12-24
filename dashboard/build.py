@@ -65,7 +65,11 @@ def _render(data: dict) -> str:
         rows = cube["rows"]
         data = dict(data, cube={"dims": cube["dims"], "cols": [[r[i] for r in rows] for i in range(7)]})
     payload = json.dumps(data, default=str, separators=(",", ":")).replace("<", "\\u003c")   # nothing can close the block
-    return html.replace("/*__DATA__*/null", payload).replace("__LOGO__", logo_uri)
+    try:                                   # seasonal look: the page shows it only up to this date (dashboard/season.py)
+        from dashboard.season import SEASON_END
+    except Exception:                      # unreadable: the page gets no date and keeps the theme off
+        SEASON_END = ""
+    return html.replace("/*__DATA__*/null", payload).replace("__LOGO__", logo_uri).replace("__SEASON_END__", SEASON_END)
 
 
 # parts of a split build: name -> data keys (the cube's past-month snapshots are parts "snap:<period>")

@@ -266,6 +266,12 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         for k, v in words.items():
             page = page.replace(f"__{k.upper()}__", v)
         err = f'<div class="err" role="alert">{html.escape(error)}</div>' if error else ""
+        try:                               # seasonal look up to the end date in dashboard/season.py; off if it cannot be read
+            from dashboard.season import season_on
+            season = season_on()
+        except Exception:
+            season = False
+        page = page.replace('<html lang="en">', '<html lang="en" class="xmas">' if season else '<html lang="en">', 1)
         self._page(page.replace("__SLIDES__", slides()).replace("__NOTICE__", "").replace("__FIELDS__", fields).replace("__ERROR__", err), status)
 
     def _session_cookie(self, addr: str) -> str:
