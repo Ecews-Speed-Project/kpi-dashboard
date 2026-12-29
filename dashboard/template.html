@@ -1757,7 +1757,7 @@ function brfVl(ctx){
     s.addText(bN(x), {x:8.45, y, w:1.6, h:0.72, fontFace:HF, fontSize:22, bold:true, color:i===2?BC.st.critical:BC.cloth, valign:"middle", margin:0, isTextBox:true});
     s.addText(l, {x:10.05, y, w:2.7, h:0.72, fontFace:BF, fontSize:11.5, color:BC.ink2, valign:"middle", margin:0, isTextBox:true}); });
   bTake(ctx, s, `${bP(cov)} of eligible clients have a result and ${bP(vr.value)} of them are suppressed; ${bN(v.vl_unsuppressed)} clients ≥1,000 copies need enhanced adherence counselling.`);
-  s.addNotes("Power BI VL rules on the EMR line list: eligible = Active and on ART at least 180 days. Coverage = result in the last 12 months ÷ eligible. Suppressed = VL <1,000 copies/mL. Pending = samples collected − results received. IPI suppression divides by everyone Active in the EMR, so it rises with coverage as well as with suppression.");
+  s.addNotes("Power BI VL rules on the EMR line list: eligible = Active and on ART at least 180 days. Coverage = result in the last 12 months ÷ eligible. Suppressed = VL <1,000 copies/mL. Pending = samples collected − results received. IPI suppression comes from the NDR line list only: clients enrolled on ART (every active under-15 included) with an NDR result below 1,000 still valid at the quarter end, over all of them, so it rises with coverage as well as with suppression.");
 }
 
 /* ---------- 9. 3rd 95: by place and age ---------- */
@@ -3835,16 +3835,16 @@ function vlTatSection(v){
 function vlPage(){
   if(WIN||(WIN=windowSet()), !HAS("ll")) return context()+noData("Viral load figures");
   const v=agg(), E=c=>evaluate(c,v), pend=gv(v,"vl_sample")-gv(v,"vl_result");
-  // IPI card follows the group switch (agreed 2026-12-08): result in 12 months <1,000 in the group ÷ everyone Active in the group
-  const cg=cohOf()||"all", sw=v.vl_supp12!=null, ip=sw?evaluate("IPI_VLS_ON_ART",{...v,ipi_vls_num:v.vl_supp12,ipi_vls_den:v.vl_tx}):E("IPI_VLS_ON_ART"),
-    gl=sw?COHL[cg]:"Enrolled only", inum=sw?v.vl_supp12:v.ipi_vls_num, iden=sw?v.vl_tx:v.ipi_vls_den;
+  // IPI card follows the group switch (agreed 2026-12-08), from the NDR line list only (2026-12-29); Enrolled only = the IPI
+  const cg=cohOf()||"all", sw=v.ipi_grp_den!=null, ip=sw?evaluate("IPI_VLS_ON_ART",{...v,ipi_vls_num:v.ipi_grp_num||0,ipi_vls_den:v.ipi_grp_den}):E("IPI_VLS_ON_ART"),
+    gl=sw?COHL[cg]:"Enrolled only", inum=sw?(v.ipi_grp_num||0):v.ipi_vls_num, iden=sw?v.ipi_grp_den:v.ipi_vls_den;
   const grp=[["All ages",{...F}],["Paediatric & adolescent (<20)",{...F,age:"<20"}],["Adult (20+)",{...F,age:"20+"}]];
   const st=STATES.filter(s=>!F.state||s===F.state);
   return context()+`<p class="drillnote">EMR line list as of ${fmtDate(VLD())}, with the Power BI VL rules: everyone Active in the EMR, on ART 180+ days, a sample or result dated in the 12 months up to the line-list date.</p>`+flowRow([fs("Active on ART (EMR)",v.vl_tx,"Everyone Active in the EMR line list"),fs("VL eligible",v.vl_eligible,"Active and on ART 180+ days"),fs("Sample collected",v.vl_sample,"Sample collected in the 12 months to the linelist date"),
      fr("Sample collection rate",v.vl_sample,v.vl_eligible),fs("Result received",v.vl_result),fr("Coverage",v.vl_result,v.vl_eligible),fs("Suppressed <1000",v.vl_suppressed),
      fr("Suppression rate",v.vl_suppressed,v.vl_result),fs("Unsuppressed ≥1000",v.vl_unsuppressed),fr("Unsuppressed rate",v.vl_unsuppressed,v.vl_result),fs("LLV 50–999",v.vl_llv),fr("LLV rate",v.vl_llv,v.vl_result),fs("Undetectable <50",v.vl_undetectable),fr("Undetectable rate",v.vl_undetectable,v.vl_result),
      fs("Pending result",pend,"Samples collected − results received, as in Power BI")])+`
-   <div class="kpis">${kpi(pct(ip.value),`VLS on ART (IPI) · ${gl}`,`${D.meta.quarter.slice(-2)} milestone ${pct(ip.target,0)}`,ip.status,`${gl}: clients with a VL result <1,000 still valid at the quarter end (taken in the 12 months before it) ÷ everyone Active on ART (EMR) in the group. Results that expire before the quarter ends are left out. The reported IPI is Enrolled only.`)}${inum!=null?kpi(n(inum),`Suppressed <1,000 · ${gl}`,`of ${n(iden)} active on ART (EMR) · result valid at quarter end`):""}${kpi(n(v.vl_unsuppressed),"Unsuppressed ≥1000","need EAC and a repeat VL")}</div>
+   <div class="kpis">${kpi(pct(ip.value),`VLS on ART (IPI) · ${gl}`,`${D.meta.quarter.slice(-2)} milestone ${pct(ip.target,0)}`,ip.status,`${gl}: clients with a VL result <1,000 still valid at the quarter end (taken in the 12 months before it) ÷ everyone Active in the group, all from the NDR line list. Results that expire before the quarter ends are left out. The reported IPI is Enrolled only, with every active under-15 added.`)}${inum!=null?kpi(n(inum),`Suppressed <1,000 · ${gl}`,`of ${n(iden)} active on ART (NDR) · result valid at quarter end`):""}${kpi(n(v.vl_unsuppressed),"Unsuppressed ≥1000","need EAC and a repeat VL")}</div>
    <section class="c3d">${secH("Paediatric & adolescent vs adult","Same flow for <20 and 20+ (EMR line list)")}<div class="tw"><table>${VLHEAD}<tbody>${grp.map(([l,f])=>vlRow(l,agg(f))).join("")}</tbody></table></div></section>
    <section class="c3d">${secH("By state")}<div class="tw"><table>${VLHEAD}<tbody>${st.map(s=>vlRow(esc(s),agg({...F,state:s,lga:"",fac:""}))).join("")}<tr class="total">${vlRow(esc(filterText()),v).slice(4)}</tbody></table></div></section>
    <div class="grid g2"><section class="c3d">${secH("VL coverage by age and sex","Results ÷ eligible · dashed line at 95%")}${pyramid("vl_result",{den:"vl_eligible",ref:.95,title:"Red number: below 95%"})}</section>
@@ -4285,7 +4285,7 @@ function methodsPage(){
       ["Undetectable / low-level viraemia", `&lt; 50 / 50 to 999 copies`, `${n(v.vl_undetectable)} / ${n(v.vl_llv)}`],
       ["VL coverage", "results ÷ eligible", pct(div(g("vl_result"),g("vl_eligible")))],
       ["VLS among results", "suppressed ÷ results", pct(div(g("vl_suppressed"),g("vl_result")))],
-      ["VLS on ART (IPI)", "enrolled clients (NDR Active, print status ENROLLED, looked up in the EMR line list) with a VL result <1,000 still valid at the quarter end (taken in the 12 months before it; results expiring before the quarter ends are left out) ÷ all those enrolled clients", pct(div(g("ipi_vls_num"),g("ipi_vls_den")))]]))
+      ["VLS on ART (IPI)", "NDR line list only: clients Active with print status ENROLLED, plus everyone Active under 15, with an NDR VL result <1,000 still valid at the quarter end (taken in the 12 months before it; results expiring before the quarter ends are left out) ÷ all of those clients. Quarters before FY27Q1 used VL results from the EMR line list", pct(div(g("ipi_vls_num"),g("ipi_vls_den")))]]))
   + sec("PMTCT", dh,
       tt("pmtct_stat_den","PMTCT_STAT_D","Facility PMTCT + Community PMTCT, as in the DAX and the deck's PMTCT slide.")
     + tt("pmtct_stat_num","PMTCT_STAT_N") + tt("pmtct_stat_pos","PMTCT_STAT_POS")

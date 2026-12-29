@@ -301,6 +301,8 @@ columns:
     sex: sex
     age: currentage
     dob: dateofbirth                 # suppressed duplicates: demographic twin test (sex + date of birth + ART start)
+    vl_value: currentvl              # IPI VLS on ART reads the NDR's own VL results (asked 2026-12-29)
+    vl_date: currentvldate
     unique_flag: ndr_unique          # quarter files only: the NDR TX_CURR_Unique classification (q4_algo 1-4)
 
 # Hosting (option B): after each update, copy live/ to the server that serves the dashboard, over SSH.

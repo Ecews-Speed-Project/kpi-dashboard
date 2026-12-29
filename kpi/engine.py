@@ -409,7 +409,8 @@ def encode_cube(cube: pd.DataFrame, master: pd.DataFrame) -> dict:
 # The VL cascade measures taken from the EMR (CDR) line list when the NDR file is the treatment source
 VL_EMR = ["vl_tx", "vl_eligible", "vl_sample", "vl_result", "vl_suppressed", "vl_unsuppressed", "vl_undetectable", "vl_llv",
           "vlr_regline", "vls_regline", "vl_supp_tx", "vl_pend", "vl_pend_14", "vl_pend_30", "vl_pend_60", "vl_pend_90", "vl_pend_90p",
-          "vl_pend_days", "ipi_vls_num", "ipi_vls_den", "vl_supp12"]
+          "vl_pend_days"]
+IPI_VLS = ["ipi_vls_num", "ipi_vls_den"]      # NDR line list only (asked 2026-12-29)
 
 
 def run_engine(settings: dict, registry_path: str, merged: pd.DataFrame, month_stat: pd.DataFrame,
@@ -450,10 +451,12 @@ def run_engine(settings: dict, registry_path: str, merged: pd.DataFrame, month_s
     # PMTCT facility vs community follows the dataset (PMTCT vs Community PMTCT), as the deck does
     parts = [dcube,
              attach_master(linelist_cube(linelist, cols["linelist"], p_ll, history_start, today=as_of), master, "linelist", dq),
-             attach_master(pbs_cube(pbs_src, pc), master, "pbs", dq)]
+             attach_master(pbs_cube(pbs_src, pc, as_of=ll_asof), master, "pbs", dq)]
+    if pbs_source == "ndr" and not (parts[2]["measure"] == "ipi_vls_den").any():
+        print("  WARNING: the NDR file has no viral load columns (CurrentVL, CurrentVLDate); IPI VLS on ART is left blank")
     # the page switch (All active / Unique / Enrolled only): current stock per cohort, <measure>~<cohort>
     coh_ll = pd.concat([linelist_cube(linelist, cols["linelist"], p_ll, history_start, today=as_of, cohort=k) for k in COHORTS], ignore_index=True)
-    coh_pb = pd.concat([pbs_cube(pbs_src, pc, cohort=k) for k in COHORTS], ignore_index=True) if pbs_source == "ndr" else pd.DataFrame()
+    coh_pb = pd.concat([pbs_cube(pbs_src, pc, cohort=k, as_of=ll_asof) for k in COHORTS], ignore_index=True) if pbs_source == "ndr" else pd.DataFrame()
     # treatment from the NDR: the CDR line list still gives the EMR's own TX_CURR (same unique rule), so
     # EMR and NDR can be compared - tx_curr_cdr / emr_active_cdr, as of the CDR line list date
     cdr = manual.get("cdr_linelist")
@@ -464,7 +467,7 @@ def run_engine(settings: dict, registry_path: str, merged: pd.DataFrame, month_s
         # the case finding report's linked to ART, and the VL cascade (as the Power BI VL measures, which read
         # the EMR line list), come from the EMR line list, not the NDR
         from_emr = x["measure"].isin(["tx_new_all"] + VL_EMR)
-        parts[1] = parts[1][~parts[1]["measure"].isin(["tx_new_all"] + VL_EMR)]
+        parts[1] = parts[1][~parts[1]["measure"].isin(["tx_new_all"] + VL_EMR + IPI_VLS)]
         parts.append(attach_master(x[from_emr], master, "cdr_linelist", dq))
         is_vl = lambda y: y["measure"].str.split("~").str[0].isin(VL_EMR)
         coh_ll = coh_ll[~is_vl(coh_ll)]
@@ -477,6 +480,8 @@ def run_engine(settings: dict, registry_path: str, merged: pd.DataFrame, month_s
     # Past periods: stock figures from the saved dated copies (one per month), period "SL<date>" /
     # "SN<date>". Quarter-relative flows (waterfall, appointments) come from today's files only.
     ndr_date = None
+    from .measures import ipi_vls_ndr
+    ipi_ndr = [(d, ipi_vls_ndr(x, pc, d)) for d, x in (past or {}).get("ipi_ndr", []) if d <= ll_asof] if pbs_source == "ndr" else []
     for d, ll_old in (past or {}).get("linelist", []):
         if d >= ll_asof or ll_old.empty:
             continue
@@ -497,6 +502,12 @@ def run_engine(settings: dict, registry_path: str, merged: pd.DataFrame, month_s
             parts.append(attach_master(x[inq(x)], master, "quarter_linelist", {}))
         else:
             stock = stock[~stock["measure"].str.match(r"^(?:wf_|appt_)")]
+        # IPI VLS on ART: that period's own NDR file when one with VL results is within 10 days, in the same quarter
+        near = [(abs((n - d).days), n, y) for n, y in ipi_ndr if abs((n - d).days) <= 10 and quarter_start(n, p.fy_start.month) == quarter_start(d, p.fy_start.month)]
+        if near:
+            _, n, y = min(near, key=lambda z: z[0])
+            stock = stock[~stock["measure"].isin(IPI_VLS)]
+            parts.append(attach_master(y.assign(period=f"SL{d.isoformat()}"), master, "past_ndr_vl", {}))
         parts.append(attach_master(stock.assign(period=f"SL{d.isoformat()}"), master, "past_linelist", {}))
     # TX_NEW with the CDC pillars (unique rule) starts with FY26 Q3: before that date TX_NEW is every new
     # start with transfer-ins removed (tx_new_ti), with no deduction from today's status or prints
@@ -616,11 +627,13 @@ def run_engine(settings: dict, registry_path: str, merged: pd.DataFrame, month_s
     est = pd.concat([linelist_backfill(linelist, lc, ends), pbs_backfill(pbs_src, pc, ends)], ignore_index=True)
     snap_today = snapshot_rows(cube, as_of)
     snaps = pd.concat([history, snap_today], ignore_index=True) if history is not None and len(history) else snap_today
-    # IPI VLS on ART week by week: the saved weekly EMR copies with the NDR cohorts (run_pipeline: past["ipi_weekly"])
-    from .measures import ipi_vls_snapshot
-    wk = [ipi_vls_snapshot(x, lc, d) for d, x in (past or {}).get("ipi_weekly", [])]
-    if wk:
-        snaps = pd.concat([pd.concat(wk, ignore_index=True), snaps], ignore_index=True)
+    # IPI VLS on ART week by week: every NDR file with VL results (run_pipeline: past["ipi_ndr"]). Snapshots saved
+    # before 2026-12-29 were counted from the EMR, so these replace all saved ones but today's
+    if ipi_ndr:
+        snaps = snaps[~(snaps["measure"].isin(IPI_VLS) & (snaps["date"] != as_of.isoformat()))]
+        wk = [attach_master(x, master, "trend", {}).groupby(["state", "facility", "measure"])["value"].sum().reset_index()
+              .assign(date=d.isoformat()) for d, x in ipi_ndr if d != as_of]
+        snaps = pd.concat(wk + [snaps], ignore_index=True)
     snaps = snaps.drop_duplicates(["date", "state", "facility", "measure"], keep="last")
 
     registry = [dict(ind, group=g) for g, key in (("IPI", "ipi"), ("Non-IPI", "non_ipi"), ("Conventional", "conventional"))

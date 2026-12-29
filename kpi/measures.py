@@ -603,18 +603,32 @@ def ipi_vls_window(vd: pd.Series, as_of: dt.date, fy_start_month: int = 10) -> p
     return (vd > qe - dt.timedelta(days=365)) & (vd <= as_of)
 
 
-def ipi_vls_snapshot(ll: pd.DataFrame, c: dict, as_of: dt.date) -> pd.DataFrame:
-    """IPI VLS on ART for one saved EMR line-list copy (NDR cohorts joined, run_pipeline.ndr_print_status), per
-    facility, as trend snapshot rows: ipi_vls_den = the enrolled pool, ipi_vls_num = those with a result in the
-    12 months before the quarter end (valid at quarter end), by as_of, below 1,000 (same rule as linelist_cube)."""
-    if "ndr_cohort" not in ll or not len(ll):
-        return pd.DataFrame(columns=["date", "state", "facility", "measure", "value"])
-    enr = ll["ndr_cohort"].astype(str).str.contains("enr", regex=False)
-    vd, vl = _dates(ll[c["vl_date"]]), pd.to_numeric(ll[c["vl_value"]], errors="coerce")
-    num = enr & ipi_vls_window(vd, as_of) & (vl < 1000)
-    g = lambda m, k: ll[m].groupby([c["state"], c["facility"]]).size().rename("value").reset_index().assign(measure=k)
-    out = pd.concat([g(enr, "ipi_vls_den"), g(num, "ipi_vls_num")], ignore_index=True)
-    return out.rename(columns={c["state"]: "state", c["facility"]: "facility"}).assign(date=as_of.isoformat())[["date", "state", "facility", "measure", "value"]]
+def ipi_vls_masks(d: pd.DataFrame, c: dict, as_of: dt.date) -> tuple[pd.Series, pd.Series, pd.Series]:
+    """IPI VLS on ART from the NDR line list alone (asked 2026-12-29, Temiye's method): (active, enrolled, suppressed).
+    enrolled = Active with print status ENROLLED, or Active and under 15 whatever the print status; suppressed = the
+    NDR's own latest VL result below 1,000 and still valid at the quarter end. The IPI = enrolled & suppressed / enrolled."""
+    active = _col(d, c, "status28") == "active"
+    u15 = pd.to_numeric(d[c["age"]], errors="coerce") < 15
+    s = d[c["vl_date"]]
+    num = pd.to_numeric(s, errors="coerce") if not pd.api.types.is_datetime64_any_dtype(s) else pd.Series(np.nan, index=d.index)
+    # Excel day numbers (saved copies hold them as text) or real / text dates
+    vd = pd.to_datetime(num, unit="D", origin="1899-12-30", errors="coerce").fillna(_datetimes(s)).dt.date
+    supp = ipi_vls_window(vd, as_of) & (pd.to_numeric(d[c["vl_value"]], errors="coerce") < 1000)
+    return active, active & ((_col(d, c, "fp_status") == "enrolled") | u15), supp
+
+
+def has_ndr_vl(d: pd.DataFrame, c: dict) -> bool:
+    return all(c.get(k) in d for k in ("vl_date", "vl_value", "age", "status28", "fp_status"))
+
+
+def ipi_vls_ndr(pbs: pd.DataFrame, c: dict, as_of: dt.date) -> pd.DataFrame:
+    """ipi_vls_num / ipi_vls_den cube rows from one NDR file."""
+    d = pbs.rename(columns={c["state"]: "state", c["facility"]: "facility"}).copy()
+    if "lga" not in d:
+        d["lga"] = ""
+    d["sex"], d["age"] = norm_sex(d[c["sex"]]), pd.Series(age_bands(d[c["age"]]), index=d.index)
+    _, enr, supp = ipi_vls_masks(pbs, c, as_of)
+    return _long(d, {"ipi_vls_num": enr & supp, "ipi_vls_den": enr})
 
 
 def cohort_mask(d: pd.DataFrame, c: dict, active_all: pd.Series, cohort: str) -> pd.Series:
@@ -738,11 +752,8 @@ def linelist_cube(ll: pd.DataFrame, c: dict, p: Period, history_start: dt.date |
     # VLS among clients on ART (IPI), as the programme team counts it (agreed 2026-11-20): everyone Active whose
     # latest VL result is below 1,000, whatever its date or their time on ART; the denominator stays everyone Active (vl_tx)
     masks["vl_supp_tx"] = active_all & (vl < 1000)
-    # IPI VLS for the page switch (agreed 2026-12-08): in the chosen group, a VL result in the 12 months to the
-    # line-list date below 1,000 (any time on ART) over everyone Active in the group (vl_tx). Enrolled only = the IPI
-    # (from 2026-12-23: the result must still be valid at the quarter end, ipi_vls_window)
-    masks["vl_supp12"] = active_all & ipi_vls_window(vl_date, p.as_of, p.fy_start.month) & (vl < 1000)
-    # IPI VLS on ART (agreed 2026-11-28): denominator = the NDR enrolled pool (Active, print status ENROLLED) found
+    # IPI VLS on ART from the EMR: only for periods before the NDR files with VL (from 2026-12-29 the IPI is NDR only,
+    # ipi_vls_masks). Agreed 2026-11-28: denominator = the NDR enrolled pool (Active, print status ENROLLED) found
     # in the EMR line list; numerator = those with a VL result in the 12 months to the line-list date below 1,000
     # (any time on ART)
     if "ndr_cohort" in d and not cohort:
@@ -1200,7 +1211,7 @@ def _pbs_flags(d: pd.DataFrame, c: dict) -> dict[str, pd.Series]:
                 valid=_col(d, c, "valid") == "yes")
 
 
-def pbs_cube(pbs: pd.DataFrame, c: dict, cohort: str | None = None) -> pd.DataFrame:
+def pbs_cube(pbs: pd.DataFrame, c: dict, cohort: str | None = None, as_of: dt.date | None = None) -> pd.DataFrame:
     """Biometrics cube. Card definitions reproduce the NDR PBS portal
     (TX_CURR, Captured, Valid, Invalid, Duplicate, Unique = Valid - Duplicate)."""
     if pbs.empty:
@@ -1234,6 +1245,13 @@ def pbs_cube(pbs: pd.DataFrame, c: dict, cohort: str | None = None) -> pd.DataFr
         "pbs_nobase": active & rec & (mo == "no base"),
         "pbs_rejected": active & rec & (mo == "rejected"),
     }
+    if as_of is not None and has_ndr_vl(d, c):
+        # IPI VLS on ART, NDR only; ipi_grp_* = the same rule in the page-switch group (enr = the IPI itself)
+        act_, enr_, supp_ = ipi_vls_masks(d, c, as_of)
+        grp = enr_ if cohort == "enr" else active if cohort == "unq" else act_
+        masks["ipi_grp_num"], masks["ipi_grp_den"] = grp & supp_, grp
+        if not cohort:
+            masks["ipi_vls_num"], masks["ipi_vls_den"] = enr_ & supp_, enr_
     if c.get("last_pickup") in d and c.get("art_start") in d:
         masks["pbs_returned_refill"] = active & (_datetimes(d[c["last_pickup"]]) > _datetimes(d[c["art_start"]]))
     if c.get("valid") in d:

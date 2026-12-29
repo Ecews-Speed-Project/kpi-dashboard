@@ -623,6 +623,21 @@ def housekeeping(cfg: dict, pbs_path, as_of: dt.date) -> None:
             f.unlink(missing_ok=True)
 
 
+def ndr_vl_files(cfg: dict) -> list:
+    """[(date, NDR columns for IPI VLS on ART)] for every NDR file with VL results: the dated copies (they carry the VL
+    from 2026-12-29), else the full copy cached when the file was first read."""
+    import re
+    import pyarrow.parquet as pq_
+    pc = cfg["columns"]["pbs_all"]
+    want = [pc[k] for k in ("state", "facility", "status28", "fp_status", "sex", "age", "vl_value", "vl_date")]
+    out = {}
+    for f in [*sorted((ROOT / "data" / "raw" / "cache" / "files").glob("pbs*.parquet")), *sorted(SOURCES.glob("ndr_*.parquet"))]:
+        m = re.search(r"\d{4}-\d{2}-\d{2}", f.stem)
+        if m and set(want) <= set(pq_.read_schema(f).names):
+            out[dt.date.fromisoformat(m.group())] = f
+    return [(d, pd.read_parquet(f, columns=want)) for d, f in sorted(out.items())]
+
+
 def load_sources(history_start: dt.date) -> dict:
     """Saved dated copies inside the history window: {'linelist': [(date, df)], 'ndr': [(date, df)]},
     the last copy of each month."""
@@ -1046,6 +1061,7 @@ def cmd_run():
             near = min(nd, key=lambda x: abs((x - d).days)) if nd else None
             if d >= (qs - pd.Timedelta(days=3)).date() and near and abs((near - d).days) <= 10:
                 past["ipi_weekly"].append((d, ndr_print_status(legacy_linelist(pd.read_parquet(f)), pd.read_parquet(nd[near]), cfg)))
+    past["ipi_ndr"] = ndr_vl_files(cfg)
     m = cfg["manual"]
     eac, eac_src = read_eac(cfg, eng, table)
     wk_geo, _ = clients(cfg)
