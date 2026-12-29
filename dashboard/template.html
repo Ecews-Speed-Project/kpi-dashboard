@@ -898,6 +898,8 @@ function withExtras(v, f){
   // PLHIV who know their status = TX_CURR + positives of the period not yet linked: HTS_TST_POS − (TX_NEW − GC7), never below 0
   // (GC7 women were tested in the community, so they are not in our HTS_TST_POS)
   if(v.tx_curr!=null) v.plhiv_diagnosed = v.tx_curr + Math.max(0, (v.hts_tst_pos||0) - ((v.tx_new_q||0) - (v.pmtct_gc7||0)));
+  // ART coverage (IPI): TX_NEW unique less GC7, never below 0 (asked 2026-12-29): GC7 women are not in our HTS_TST_POS
+  if(v.tx_new_unique!=null) v.art_cov_num = Math.max(0, v.tx_new_unique - (v.pmtct_gc7||0));
   const orgOnly = !f.lga && !f.fac && !f.sex && !f.age;
   const sm = D.state_measures[f.state||SPEED]||{};
   if(orgOnly && sm.post_resp!=null) v.post_resp = sm.post_resp;
@@ -1714,7 +1716,7 @@ function brfHtsDetail(ctx){
     {labelW:1.45, valW:1.5, max:1.2, rowH:0.36, title:"HTS_TST_POS against the period target · line = expected by the data date"});
   const top = mr[0];
   bTake(ctx, s, top ? `${top.l} gives the most positives: ${n(top.v)} (${bP(div(top.v, v.hts_tst_pos),0)} of all), at a ${bP(div(top.v, top.t))} yield.` : "");
-  s.addNotes("Targets are for the period chosen, at programme and state level (LGAs have no targets). % of target uses the whole period target; the colour follows the pace to the data date. Linkage (IPI) = TX_NEW unique ÷ HTS_TST_POS (new ART starts, transfer-ins removed, also in the NDR unique TX_CURR).");
+  s.addNotes("Targets are for the period chosen, at programme and state level (LGAs have no targets). % of target uses the whole period target; the colour follows the pace to the data date. Linkage (IPI) = (TX_NEW unique − GC7) ÷ HTS_TST_POS (new ART starts, transfer-ins removed, also in the NDR unique TX_CURR; GC7 women left out).");
 }
 
 /* ---------- 6. 2nd 95: on treatment ---------- */
@@ -1802,7 +1804,7 @@ function brfHts(ctx){
   const s = bSlide(ctx, "1st 95", "Testing and linkage", `${ctx.scope} · ${P.label} · DHIS2${P.mode==="quarter"?" monthly reports":""} · TX_NEW from the line list`);
   bCards(ctx, s, 1.75, 1.3, [[bN(v.hts_tst), "HTS_TST", tgtTxt("HTS_TST", ht), ht.status], [bN(v.hts_tst_pos), "HTS_TST_POS", tgtTxt("HTS_TST_POS", cf), cf.status],
     [bP(div(v.hts_tst_pos, v.hts_tst)), "Testing yield", "POS ÷ TST"], [`${bN(v.tx_new_q)} | ${bN(v.tx_new_unique)}`, "TX_NEW", `total | unique · non-unique ${bN(Math.max(0,(v.tx_new_q||0)-(v.tx_new_unique||0)))}`],
-    [`${bP(div(v.tx_new_q, v.hts_tst_pos))} | ${bP(div(v.tx_new_unique, v.hts_tst_pos))}`, "Linkage", "total | unique", periodFY()===TFY ? lk.status : null]]);
+    [`${bP(div(Math.max(0,(v.tx_new_q||0)-(v.pmtct_gc7||0)), v.hts_tst_pos))} | ${bP(div(v.art_cov_num, v.hts_tst_pos))}`, "Linkage", "total | unique · without GC7", periodFY()===TFY ? lk.status : null]]);
   const ms = lastMonths(12), g = agg(F, {by:"month", months:"all"}), x = mo => g.get(mo) || {};
   if(ms.length){
     s.addChart(ctx.pres.charts.BAR, [{name:"HTS_TST_POS", labels:ms.map(monthTick), values:ms.map(mo=>x(mo).hts_tst_pos||0)}], bChartBase({x:0.5, y:3.3, w:7.5, h:3.0,
@@ -1812,8 +1814,8 @@ function brfHts(ctx){
       chartColors:[BC.st.critical], lineSize:2.5, lineDataSymbol:"circle", lineDataSymbolSize:6, showValue:false, valAxisLabelFormatCode:"0.0%", valAxisMinVal:0,
       showLegend:false, showTitle:true, title:"Testing yield by month", catAxisLabelFontSize:10}));
   } else bNoData(s, 0.5, 3.3, 12.33, 3.0, "No monthly testing data for this period.");
-  bTake(ctx, s, `${bN(v.hts_tst_pos)} new diagnoses from ${bN(v.hts_tst)} tests (yield ${bP(div(v.hts_tst_pos,v.hts_tst))}); ${bP(lk.value)} linked to ART (TX_NEW unique)${lk.target!=null&&periodFY()===TFY?` against a ${pct(lk.target,0)} target`:""}.`);
-  s.addNotes("The latest month is provisional while facilities submit. TX_NEW total = new ART starts with transfer-ins removed (used for linkage and every other calculation). Unique = also counted in the NDR unique TX_CURR (CDC pillar rules, from FY26 Q3); before that both are the same. Non-unique = total − unique (no print, print issue or duplicate). Linkage (IPI) = TX_NEW unique ÷ HTS_TST_POS.");
+  bTake(ctx, s, `${bN(v.hts_tst_pos)} new diagnoses from ${bN(v.hts_tst)} tests (yield ${bP(div(v.hts_tst_pos,v.hts_tst))}); ${bP(lk.value)} linked to ART (TX_NEW unique, without GC7)${lk.target!=null&&periodFY()===TFY?` against a ${pct(lk.target,0)} target`:""}.`);
+  s.addNotes("The latest month is provisional while facilities submit. TX_NEW total = new ART starts with transfer-ins removed (used for linkage and every other calculation). Unique = also counted in the NDR unique TX_CURR (CDC pillar rules, from FY26 Q3); before that both are the same. Non-unique = total − unique (no print, print issue or duplicate). Linkage (IPI) = (TX_NEW unique − GC7) ÷ HTS_TST_POS; GC7 women were tested by community organisations and are not in HTS_TST_POS.");
 }
 
 /* ---------- a small by-state (or by-LGA) table that sits beside a slide's main visual ---------- */
@@ -2911,11 +2913,11 @@ function htsPage(){
    ${(()=>{ const ipiYr=periodFY()===TFY, pf=D.meta.tx_new_pillars_from||"";
      const lab=["Total","Unique"], nu=Math.max(0,(v.tx_new_q||0)-(v.tx_new_unique||0)), tip="Total (used in every calculation): new ART starts, transfer-ins removed. Unique: also in the NDR unique TX_CURR, from FY26 Q3"+(pf?` (${fmtDate(pf)})`:"")+"; before that both are the same. Non-unique = total − unique (no print, print issue or duplicate).";
      return kpi2("TX_NEW",[[n(v.tx_new_q),lab[0]],[n(v.tx_new_unique),lab[1]]],`Non-unique <b>${n(nu)}</b> (total − unique)`,null,tip)
-       +kpi2(ipiYr?"Linkage with GC7 (IPI)":"Linkage with GC7",[[pct(div(v.tx_new_q,v.hts_tst_pos)),lab[0]],[pct(div(v.tx_new_unique,v.hts_tst_pos)),lab[1]]],
-             ipiYr&&lk.target!=null?`target ${pct(lk.target,0)}`:"TX_NEW ÷ HTS_TST_POS",ipiYr?lk.status:null,"Linkage with GC7 = all TX_NEW ÷ HTS_TST_POS (GC7 women included). The IPI uses the unique figure. "+tip)
-       +kpi2("Linkage without GC7",[[pct(div(Math.max(0,(v.tx_new_q||0)-(v.pmtct_gc7||0)),v.hts_tst_pos)),lab[0]],[pct(div(Math.max(0,(v.tx_new_unique||0)-(v.pmtct_gc7||0)),v.hts_tst_pos)),lab[1]]],
-            `(TX_NEW − GC7 ${n(v.pmtct_gc7||0)}) ÷ HTS_TST_POS`,null,
-            "GC7 = pregnant women found by CBOs in the community and newly started on ART at our sites (PMTCT_ART, weekly DHIS2 form, reported from November 2026). They are not in our HTS_TST_POS, so taking them out of TX_NEW shows linkage of our own positives. "+tip); })()}${kpi(n(v.prep_new),"PrEP_NEW",pr.target!=null?`${TL()} target ${n(pr.target)} · <b>${pct(div(v.prep_new,pr.target),0)}</b> achieved`:"",pr.status)}</div>
+       +kpi2("Linkage with GC7",[[pct(div(v.tx_new_q,v.hts_tst_pos)),lab[0]],[pct(div(v.tx_new_unique,v.hts_tst_pos)),lab[1]]],
+             "TX_NEW ÷ HTS_TST_POS",null,"Linkage with GC7 = all TX_NEW ÷ HTS_TST_POS (GC7 women included). "+tip)
+       +kpi2(ipiYr?"Linkage without GC7 (IPI)":"Linkage without GC7",[[pct(div(Math.max(0,(v.tx_new_q||0)-(v.pmtct_gc7||0)),v.hts_tst_pos)),lab[0]],[pct(div(Math.max(0,(v.tx_new_unique||0)-(v.pmtct_gc7||0)),v.hts_tst_pos)),lab[1]]],
+            `(TX_NEW − GC7 ${n(v.pmtct_gc7||0)}) ÷ HTS_TST_POS${ipiYr&&lk.target!=null?` · target ${pct(lk.target,0)}`:""}`,ipiYr?lk.status:null,
+            "The IPI uses the unique figure. GC7 = pregnant women found by CBOs in the community and newly started on ART at our sites (PMTCT_ART, weekly DHIS2 form, reported from November 2026). They are not in our HTS_TST_POS, so taking them out of TX_NEW shows linkage of our own positives. "+tip); })()}${kpi(n(v.prep_new),"PrEP_NEW",pr.target!=null?`${TL()} target ${n(pr.target)} · <b>${pct(div(v.prep_new,pr.target),0)}</b> achieved`:"",pr.status)}</div>
    <section class="c3d">${secH("Testing by modality","Tests, positives and share of all positives")}
     ${hbars(modRows.map(r=>({l:r.l,v:r.t,txt:`<b>${n(r.t)}</b> · ${n(r.p)} pos · ${pct(div(r.p,v.hts_tst_pos),0)} of POS`, tip:`${r.l}: ${n(r.t)} tests · ${n(r.p)} positive · yield ${pct(div(r.p,r.t))} · ${pct(div(r.p,v.hts_tst_pos),0)} of all positives`})))}</section>
    ${opdSection()}
@@ -3074,7 +3076,7 @@ function htsTargetRow(l, f, tot){ const x=agg(f), t=evaluate("HTS_TST",x,f), p=e
 function htsStateTable(){
   const rows=STATES.filter(x=>!F.state||x===F.state).map(s=>htsTargetRow(esc(s),{...F,state:s,lga:"",fac:""}));
   return `<div class="tw"><table><thead><tr><th>State</th><th class="n">HTS_TST target</th><th class="n">HTS_TST</th><th class="n">% ach.</th><th class="n">HTS_POS target</th><th class="n">HTS_TST_POS</th><th class="n">% ach.</th><th class="n">Yield</th><th class="n">TX_NEW</th><th class="n">Linkage</th></tr></thead><tbody>
-   ${rows.join("")}${htsTargetRow(esc(F.state?filterText():SPEED),F,1)}</tbody></table></div><p class="drillnote">Targets are for ${esc(P.label)} (programme and state level). Linkage here = TX_NEW total ÷ HTS_TST_POS; the IPI uses TX_NEW unique.</p>`;
+   ${rows.join("")}${htsTargetRow(esc(F.state?filterText():SPEED),F,1)}</tbody></table></div><p class="drillnote">Targets are for ${esc(P.label)} (programme and state level). Linkage here = TX_NEW total ÷ HTS_TST_POS; the IPI uses TX_NEW unique, without GC7.</p>`;
 }
 /* ---------- HTS: index testing by sex, HIVST by <15 / 15+ ---------- */
 function indexBySex(){ const s=[["Male",agg({...F,sex:"M"})],["Female",agg({...F,sex:"F"})]];
@@ -4664,7 +4666,7 @@ addEventListener("resize", ()=>{ if(SSOPEN && !SSOPEN.contains(document.activeEl
 
 /* ---------- IPI detail: what it is made of, how it is computed, weekly progress against the target ---------- */
 const MLAB = {pmtct_art:"Pregnant women living with HIV on ART (PMTCT_ART)", pmtct_stat_pos:"Pregnant women positive at ANC (PMTCT_STAT_POS)",
-  tx_new_q:"Newly initiated on ART (TX_NEW)", tx_new_unique:"TX_NEW, unique (in unique TX_CURR)", hts_tst_pos:"Newly diagnosed HIV positive (HTS_TST_POS)", hts_tst:"Tested for HIV (HTS_TST)",
+  tx_new_q:"Newly initiated on ART (TX_NEW)", tx_new_unique:"TX_NEW, unique (in unique TX_CURR)", art_cov_num:"TX_NEW unique, GC7 women left out", hts_tst_pos:"Newly diagnosed HIV positive (HTS_TST_POS)", hts_tst:"Tested for HIV (HTS_TST)",
   hts_tst_neg:"Tested HIV negative", vl_suppressed:"Virally suppressed, VL < 1,000 (TX_PVLS N)", vl_result:"With a VL result in the last 12 months (TX_PVLS D)",
   tx_curr_emr:"Current on treatment, unique (TX_CURR)", tx_curr:"Current on treatment (TX_CURR)", joint_ssv:"Joint supportive supervision visits",
   prep_new:"Newly enrolled on PrEP (PrEP_NEW)", plhiv_diagnosed:"PLHIV who know their status", plhiv_est:"PLHIV estimate (Naomi)",

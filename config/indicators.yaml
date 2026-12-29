@@ -22,12 +22,12 @@ ipi:
   - code: IPI_ART_COV
     name: ART coverage among PLHIV who know their status
     pillar: 2nd 95
-    measures: "People who know their HIV status and are on ART. Tracked through linkage (TX_NEW unique ÷ HTS_TST_POS), per the FY27 target note. Unique = new clients also in the NDR unique TX_CURR (valid unique print or under 15)"
-    num: tx_new_unique   # unique only (agreed 2026-11-20); the total (non-unique) linkage stays in the TX_NEW cascade
+    measures: "People who know their HIV status and are on ART. Tracked through linkage ((TX_NEW unique − GC7) ÷ HTS_TST_POS), per the FY27 target note. Unique = new clients also in the NDR unique TX_CURR (valid unique print or under 15). GC7 women (found and tested by community organisations) are left out"
+    num: art_cov_num     # TX_NEW unique (agreed 2026-11-20) less GC7 (asked 2026-12-29), never below 0; computed in the dashboard (withExtras), engine.py and trm_report.py
     den: hts_tst_pos
     kind: rate
     target: IPI_ART_COV
-    source: Central repository (TX_NEW), DHIS2 (HTS_TST_POS)
+    source: Central repository (TX_NEW), DHIS2 (HTS_TST_POS, GC7)
   - code: IPI_VLS_ON_ART
     name: Viral suppression among clients on ART
     pillar: 3rd 95

@@ -591,6 +591,8 @@ def run_engine(settings: dict, registry_path: str, merged: pd.DataFrame, month_s
     for vals in values.values():            # a measure with no rows in a scope is a true zero
         for m in cube["measure"].unique():
             vals.setdefault(m, 0.0)
+        if "tx_new_unique" in vals:       # ART coverage (IPI): TX_NEW unique less GC7, as withExtras in the dashboard
+            vals["art_cov_num"] = max(0.0, vals["tx_new_unique"] - (vals.get("pmtct_gc7") or 0.0))
     cur_t = targets[targets["fy"] == settings["fiscal_year"]] if "fy" in targets else targets
     scorecard = evaluate(reg, values, cur_t, p, dhis_through, settings["rag"])
 

@@ -22,11 +22,11 @@ from kpi.hts_report import Deck, _cells, num, rate, set_cell
 from kpi.weeks import fiscal_week
 
 STATES = ["Delta", "Ekiti", "Osun"]
-NEED = {"hts_tst", "hts_tst_pos", "hts_tst_neg", "tx_new_q", "hivst_assisted", "hivst_unassisted", "hivst_reactive", "hivst_referred",
+NEED = {"hts_tst", "hts_tst_pos", "hts_tst_neg", "tx_new_q", "tx_new_unique", "hivst_assisted", "hivst_unassisted", "hivst_reactive", "hivst_referred",
         "hivst_confirmed", "hivst_linked", "index_cases", "index_offered", "index_accepted", "index_elicited", "index_tst", "index_pos",
         "index_known_pos", "index_on_art", "opd_new", "pmtct_gc7", "prep_offered", "prep_accepted", "prep_new", "prep_new_preg", "prep_new_bf", "prep_ct", "prep_ct_preg", "prep_ct_bf",
         "iit_q", "fit_offered", "fit_accepted", "fit_elicited", "fit_tested", "fit_pos", "fit_known_pos", "fit_linked", "pmtct_stat_den", "pmtct_stat_num", "pmtct_stat_pos", "pmtct_pos_known", "pmtct_pos_new", "pmtct_art", "pmtct_eid", "pmtct_eid_lt2", "pmtct_eid_pos", "hei_neg", "hei_art", "ahd_enrolled_n", "ahd_cd4_n", "ahd_cd4lt200_n", "ahd_who34_n", "ahd_confirmed_n", "ahd_lam_test_n", "ahd_lam_pos_n", "ahd_xpert_test_n", "ahd_xpert_pos_n", "ahd_tb_tx_n", "ahd_crag_test_n", "ahd_crag_pos_n", "ahd_csf_test_n", "ahd_csf_pos_n", "ahd_preempt_n", "tbs_screened", "tbs_presumptive", "tbs_gxp", "tbs_gxp_pos", "tbs_tested", "tbs_diagnosed", "tbs_tx_started", "tbs_cxr", "tbs_cxr_pos"}
-DATED = {"tx_new_q", "iit_q", "tbs_screened", "tbs_presumptive", "tbs_gxp", "tbs_gxp_pos", "tbs_tested", "tbs_diagnosed", "tbs_tx_started", "tbs_cxr", "tbs_cxr_pos"}          # counted by date (EMR line lists), not by reporting period
+DATED = {"tx_new_q", "tx_new_unique", "iit_q", "tbs_screened", "tbs_presumptive", "tbs_gxp", "tbs_gxp_pos", "tbs_tested", "tbs_diagnosed", "tbs_tx_started", "tbs_cxr", "tbs_cxr_pos"}          # counted by date (EMR line lists), not by reporting period
 # figures as of the line list date (no reporting period): treatment, continuity and biometrics
 STOCK = {"tx_curr", "tx_curr_emr", "prev_tx_curr", "mmd_6", "mmd_3", "mmd_45", "mmd_lt3", "wf_prev", "wf_new", "wf_ti", "wf_rtt",
          "wf_dead", "wf_to", "wf_stopped", "wf_iit", "pbs_active", "pbs_baseline", "pbs_enrolled", "pbs_duplicate", "pbs_recapture",
@@ -1125,6 +1125,8 @@ def build_deck(data: dict, template: Path, state: str, out: Path, eac: dict | No
             return None
         if measure == "plhiv_est":
             return plhiv or None
+        if measure == "art_cov_num":      # ART coverage (IPI): TX_NEW unique less GC7, as on the dashboard
+            return max(0, qv("tx_new_unique") - qv("pmtct_gc7"))
         if measure in st:
             return st.get(measure, 0)
         if measure in {k[0] for k in f.t}:
