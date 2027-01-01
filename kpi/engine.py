@@ -192,6 +192,20 @@ def quarters(history_start: dt.date, p: Period) -> list[dict]:
     return out
 
 
+def ipi_ndr_for(d: dt.date, ndr_dates: list, ll_dates: list, ll_asof: dt.date, fy_month: int):
+    """The NDR file date that gives IPI VLS on ART to the saved line list of date d: the nearest file within 10 days
+    in the same quarter. The last line list of a closed quarter takes the quarter's last such file instead, so the
+    quarter keeps its closing NDR file when the line list stops a few days earlier. None when there is no file."""
+    from .measures import quarter_start
+    qs = lambda x: quarter_start(x, fy_month)
+    near = [n for n in ndr_dates if abs((n - d).days) <= 10 and qs(n) == qs(d)]
+    if not near:
+        return None
+    if qs(d) < qs(ll_asof) and d == max(x for x in ll_dates if qs(x) == qs(d)):
+        return max(near)
+    return min(near, key=lambda n: abs((n - d).days))
+
+
 def in_window(meta: dict, start: dt.date, end: dt.date) -> bool:
     if meta["kind"] == "":
         return True
@@ -503,9 +517,10 @@ def run_engine(settings: dict, registry_path: str, merged: pd.DataFrame, month_s
         else:
             stock = stock[~stock["measure"].str.match(r"^(?:wf_|appt_)")]
         # IPI VLS on ART: that period's own NDR file when one with VL results is within 10 days, in the same quarter
-        near = [(abs((n - d).days), n, y) for n, y in ipi_ndr if abs((n - d).days) <= 10 and quarter_start(n, p.fy_start.month) == quarter_start(d, p.fy_start.month)]
-        if near:
-            _, n, y = min(near, key=lambda z: z[0])
+        # (a closed quarter's last copy: the quarter's last NDR file, its closing file)
+        n = ipi_ndr_for(d, [n for n, _ in ipi_ndr], [x for x, _ in past["linelist"]], ll_asof, p.fy_start.month)
+        if n is not None:
+            y = dict(ipi_ndr)[n]
             stock = stock[~stock["measure"].isin(IPI_VLS)]
             parts.append(attach_master(y.assign(period=f"SL{d.isoformat()}"), master, "past_ndr_vl", {}))
         parts.append(attach_master(stock.assign(period=f"SL{d.isoformat()}"), master, "past_linelist", {}))
